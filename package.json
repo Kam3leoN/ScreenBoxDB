@@ -1,0 +1,46 @@
+{
+  "name": "screenbox-db",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Base de fiches de jeux en ligne de ScreenBox",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "demo": "tsx scripts/serveur-local.ts",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "secrets": "tsx scripts/secrets.ts",
+    "migrer": "tsx scripts/migrer.ts",
+    "systemes": "tsx scripts/systemes.ts",
+    "variables": "tsx scripts/variables-vercel.ts",
+    "essai": "tsx scripts/essai-production.ts",
+    "essai:navigateur": "tsx scripts/essai-navigateur.ts",
+    "captures": "tsx scripts/captures.ts",
+    "sauvegarder": "tsx scripts/sauvegarde.ts sauvegarder",
+    "restaurer": "tsx scripts/sauvegarde.ts restaurer"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@vercel/functions": "^4.0.8",
+    "pg": "^8.23.1",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/roboto-flex": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

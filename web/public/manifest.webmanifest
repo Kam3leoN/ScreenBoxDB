@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "ScreenBox DB",
+  "short_name": "ScreenBox DB",
+  "description": "Administration de la base de fiches de ScreenBox.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#15110f",
+  "theme_color": "#15110f",
+  "categories": ["utilities"],
+  "icons": [
+    { "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icones/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icones/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Jeux", "url": "/#/jeux" },
+    { "name": "Nouveau jeu", "url": "/#/jeux/nouveau" }
+  ]
+}

@@ -1,0 +1,8 @@
+.env*
+android
+docs
+tests
+sauvegarde
+dist
+node_modules
+scripts
