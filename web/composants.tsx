@@ -1,14 +1,15 @@
-// Briques communes : icônes, champs, dialogues, messages, jauges.
-import type { ComponentChildren, JSX } from 'preact';
+// Briques communes : icônes, boutons, champs, dialogues, messages, états, jauges.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { type ErreurAppel, octets as _o } from './api';
-import { BoutonK3, ChampK3, GroupeK3, Ms, SelectK3 } from './k3';
+import { type ErreurAppel, nb, octets as _o } from './api';
+import { BoutonIconeK3, BoutonK3, ChampK3, GroupeK3, Ms, PucesK3, SelectK3 } from './k3';
 
-const FICHIERS = import.meta.glob('./icones/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+/** Icône Material Symbols à la taille voulue (24 par défaut). */
 export function Icone({ nom, taille = 24 }: { nom: string; taille?: number }) {
-  const svg = FICHIERS[`./icones/${nom}.svg`] ?? '';
   return (
-    <span class="icone" aria-hidden="true" style={{ '--t': `${taille}px` }} dangerouslySetInnerHTML={{ __html: svg }} />
+    <span class="icone" style={{ '--t': `${taille}px` }}>
+      <Ms nom={nom} />
+    </span>
   );
 }
 
@@ -23,9 +24,10 @@ type PropsBouton = {
   disabled?: boolean;
   type?: 'button' | 'submit';
   href?: string;
+  externe?: boolean;
   onClick?: (e: Event) => void;
 };
-export function Bouton({ icone, genre = 'tonal', occupe, children, class: c, disabled, type = 'button', href, onClick }: PropsBouton) {
+export function Bouton({ icone, genre = 'tonal', occupe, children, class: c, disabled, type = 'button', href, externe, onClick }: PropsBouton) {
   return (
     <BoutonK3
       icone={icone}
@@ -34,19 +36,16 @@ export function Bouton({ icone, genre = 'tonal', occupe, children, class: c, dis
       disabled={disabled}
       loading={occupe}
       href={href}
+      externe={externe}
       class={`${c ?? ''} ${genre === 'danger' ? 'k3-danger' : ''}`.trim()}
       onClick={onClick}
     >
-      {children}
+      {children != null && <span class="libelle">{children}</span>}
     </BoutonK3>
   );
 }
-export function BoutonIcone({ icone, nom, danger, class: c, disabled, onClick }: { icone: string; nom: string; danger?: boolean; class?: string; disabled?: boolean; onClick?: (e: Event) => void }) {
-  return (
-    <k3-icon-button variant="standard" label={nom} disabled={disabled || undefined} class={`${c ?? ''} ${danger ? 'k3-danger' : ''}`.trim()} onClick={onClick}>
-      <Ms nom={icone} />
-    </k3-icon-button>
-  );
+export function BoutonIcone({ icone, nom, danger, class: c, disabled, onClick, href }: { icone: string; nom: string; danger?: boolean; class?: string; disabled?: boolean; onClick?: (e: Event) => void; href?: string }) {
+  return <BoutonIconeK3 icone={icone} nom={nom} disabled={disabled} class={`${c ?? ''} ${danger ? 'k3-danger' : ''}`.trim()} onClick={onClick} href={href} />;
 }
 
 type PropsChamp = { nom: string; valeur: string; changer: (v: string) => void; aide?: string; erreur?: string; class?: string };
@@ -110,7 +109,7 @@ export function Dialogue({ titre, fermer, children, large }: { titre: string; fe
   }, []);
   return (
     <k3-dialog ref={ref} headline={titre.replace(/ ([?!:;»])/g, '\u00a0$1')} size={large ? 'large' : 'standard'} close-action={false}>
-      {children}
+      <div class="dialogue">{children}</div>
     </k3-dialog>
   );
 }
@@ -181,12 +180,13 @@ export function Hotes() {
       {q && (
         <Dialogue titre={q.titre} fermer={() => q.finir(false)}>
           <form
+            class="formulaire"
             onSubmit={(e) => {
               e.preventDefault();
               if (!q.mot || saisie === q.mot) q.finir(true);
             }}
           >
-            <div class="texte">{q.texte}</div>
+            <div class="texte k3-body-medium">{q.texte}</div>
             {q.mot && (
               <Champ nom={`Écrivez ${q.mot}`} valeur={saisie} changer={saisir} autocomplete="off" />
             )}
@@ -211,10 +211,10 @@ export function Chargement({ texte = 'Chargement' }: { texte?: string }) {
   return (
     <div class="ouverture">
       <div class="charge" role="status" aria-live="polite">
-        <span class="charge-forme" aria-hidden="true" />
+        <k3-loading-indicator contained />
         <div>
-          <strong>ScreenBox DB</strong>
-          <p>{texte}</p>
+          <strong class="k3-headline-small">ScreenBox DB</strong>
+          <p class="k3-body-medium doux">{texte}</p>
         </div>
       </div>
     </div>
@@ -224,36 +224,34 @@ export function Attente({ lignes = 6 }: { lignes?: number }) {
   return (
     <div class="attente" role="status" aria-label="Chargement">
       {Array.from({ length: lignes }, (_, i) => (
-        <span key={i} />
+        <k3-skeleton key={i} animation="wave" block />
       ))}
     </div>
   );
 }
 export const ALPHAS = ['', '0', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] as const;
+/** Filtre par initiale ; les lettres sans résultat restent visibles mais inactives. */
 export function Alphas({
   valeur, changer, lettres, bas,
 }: { valeur: string; changer: (v: string) => void; lettres?: Record<string, number>; bas?: boolean }) {
   const n = (a: string) => (lettres ? (lettres[a] ?? 0) : undefined);
   return (
-    <div class={`alphas ${bas ? 'alphas-bas' : ''}`} role="toolbar" aria-label={bas ? 'Filtrer par lettre, bas de page' : 'Filtrer par lettre'}>
-      {ALPHAS.map((a) => {
+    <PucesK3
+      nom={bas ? 'Filtrer par lettre, bas de page' : 'Filtrer par lettre'}
+      class={`alphas${bas ? ' alphas-bas' : ''}`}
+      defile
+      valeur={valeur}
+      changer={changer}
+      options={ALPHAS.map((a) => {
         const c = n(a);
-        const vide = c === 0 && a !== '';
-        return (
-          <button
-            key={a || 'tous'}
-            type="button"
-            aria-pressed={valeur === a}
-            disabled={vide}
-            title={c == null ? undefined : `${c} résultat${c > 1 ? 's' : ''}`}
-            onClick={() => changer(a)}
-          >
-            <span>{a === '' ? 'Tous' : a === '0' ? '#' : a}</span>
-            {c != null && <small>{c}</small>}
-          </button>
-        );
+        return {
+          valeur: a,
+          texte: a === '' ? 'Tous' : a === '0' ? '#' : a,
+          desactive: c === 0 && a !== '' && valeur !== a,
+          titre: c == null ? undefined : `${nb(c)} résultat${c > 1 ? 's' : ''}`,
+        };
       })}
-    </div>
+    />
   );
 }
 export function GroupeConnecte({
@@ -276,10 +274,10 @@ export function comptesLettres(noms: string[]) {
 export function Vide({ icone, titre, children }: { icone: string; titre: string; children?: ComponentChildren }) {
   return (
     <div class="vide">
-      <span class="pastille">
-        <Icone nom={icone} taille={32} />
+      <span class="vide-icone">
+        <Ms nom={icone} taille="grande" />
       </span>
-      <h2>{titre}</h2>
+      <h2 class="k3-title-large">{titre}</h2>
       {children}
     </div>
   );
@@ -295,30 +293,19 @@ export function Panne({ erreur, recharger }: { erreur: ErreurAppel; recharger: (
   );
 }
 
+/** Consommation face au plafond : barre M3 ondulée, ton d'alerte au-delà de 75 %. */
 export function Jauge({ nom, valeur, plafond, limite, ecrire = _o }: { nom: string; valeur: number; plafond: number; limite: number; ecrire?: (n: number) => string }) {
   const part = Math.min(1, valeur / plafond);
   const etat = part >= 1 ? 'pleine' : part >= 0.75 ? 'haute' : '';
   return (
-    <div class={`jauge ${etat}`}>
-      <div class="jauge-tete">
-        <span>{nom}</span>
-        <strong>{(part * 100).toLocaleString('fr-FR', { maximumFractionDigits: part < 0.1 ? 1 : 0 })} %</strong>
-      </div>
-      <div
-        class="jauge-piste"
-        role="meter"
-        aria-label={nom}
-        aria-valuemin={0}
-        aria-valuemax={plafond}
-        aria-valuenow={Math.min(valeur, plafond)}
-        aria-valuetext={`${ecrire(valeur)} sur ${ecrire(plafond)}`}
-      >
-        <span class="onde" style={{ width: `max(10px, ${part * 100}%)` }} />
-        <span class="reste" />
-      </div>
-      <small>
-        {ecrire(valeur)} sur {ecrire(plafond)} · gratuit jusqu’à {ecrire(limite)}
-      </small>
-    </div>
+    <k3-progress
+      class={`jauge ${etat}`}
+      shape="wavy"
+      value={part}
+      label={nom}
+      show-percent
+      supporting-text={`${ecrire(valeur)} sur ${ecrire(plafond)} · gratuit jusqu’à ${ecrire(limite)}`}
+      aria-valuetext={`${ecrire(valeur)} sur ${ecrire(plafond)}`}
+    />
   );
 }

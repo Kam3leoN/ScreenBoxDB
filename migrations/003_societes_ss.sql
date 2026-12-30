@@ -1,4 +1,4 @@
--- Enrichissement ScreenScraper des sociétés déjà présentes, logos, fiche, annulation.
+-- Enrichissement des sociétés déjà présentes depuis le catalogue externe : logos, fiche, annulation.
 
 alter table fabricants
   add column ss_id integer,

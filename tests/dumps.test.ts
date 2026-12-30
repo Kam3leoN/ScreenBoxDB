@@ -22,5 +22,10 @@ describe('svg', () => {
   it('accepte un SVG simple et refuse un script', () => {
     expect(svgSur(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBe(true);
     expect(svgSur(new TextEncoder().encode('<svg><script>alert(1)</script></svg>'))).toBe(false);
+    // En-tête de potrace (logos de genres) : standalone n'est pas un attribut on….
+    const potrace = '<?xml version="1.0" standalone="no"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 20010904//EN" "http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd">\n<svg version="1.0" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h8v8z"/></svg>';
+    expect(svgSur(new TextEncoder().encode(potrace))).toBe(true);
+    for (const piege of ['<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>', '<svg/onload=alert(1)>', '<svg xmlns="http://www.w3.org/2000/svg"><a ONCLICK = "x"/></svg>'])
+      expect(svgSur(new TextEncoder().encode(piege)), piege).toBe(false);
   });
 });

@@ -1,28 +1,49 @@
-// Accueil, systèmes, journal et données.
+// Accueil, systèmes, compagnies, ROMs, journal et données.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { adresseMedia, adresseMediaSociete, api, compte, nb, octets, pluriel, quand, useApi } from './api';
-import { Alphas, annoncer, Attente, Bouton, BoutonIcone, Champ, Choix, comptesLettres, confirmer, confirmerSuppression, Dialogue, Icone, Jauge, lettreDe, Panne, signaler, Vide, Zone } from './composants';
+import { Entete } from './chrome';
+import { Alphas, annoncer, Attente, Bouton, BoutonIcone, Champ, comptesLettres, confirmer, confirmerSuppression, Dialogue, GroupeConnecte, Jauge, lettreDe, Panne, signaler, Vide, Zone } from './composants';
 import { ImportRoms } from './import-roms';
-import { FiltresDump, GrilleSystemes, logoSysteme, Prefitres } from './nav';
+import { Ms, RechercheK3 } from './k3';
+import { CarteSysteme, FiltresDump, GrilleSystemes, Prefitres } from './nav';
 import { EditerSysteme } from './systeme';
 import { type Avance, dateFichier, enregistrer, manifeste, toutesLesFiches, toutLeCsv, toutTelecharger } from './fichiers';
 
-export function Entete({ titre, children }: { titre: string; children?: ComponentChildren }) {
+export { Entete } from './chrome';
+
+/** Vignette carrée d'un jeu : sa boîte, ou une manette. */
+export function Vignette({ id, slot }: { id: number | null; slot?: string }) {
   return (
-    <header class="entete">
-      <h1>{titre}</h1>
-      {children && <div class="entete-actions">{children}</div>}
-    </header>
+    <span class="vignette" slot={slot}>
+      {id ? <img src={adresseMedia(id)} alt="" loading="lazy" decoding="async" /> : <Ms nom="sports_esports" />}
+    </span>
   );
 }
 
-export function Vignette({ id, taille = 'petite' }: { id: number | null; taille?: string }) {
+/** Pages précédente / suivante. */
+export function Pages({ page, pages, changer }: { page: number; pages: number; changer: (p: number) => void }) {
+  if (pages <= 1) return null;
+  const aller = (p: number) => {
+    changer(p);
+    document.getElementById('defilement')?.scrollTo({ top: 0 });
+  };
   return (
-    <span class={`vignette ${taille}`}>
-      {id ? <img src={adresseMedia(id)} alt="" loading="lazy" decoding="async" /> : <Icone nom="sports_esports" taille={20} />}
-    </span>
+    <nav class="pages" aria-label="Pages">
+      <BoutonIcone icone="chevron_left" nom="Page précédente" disabled={page <= 1} onClick={() => aller(page - 1)} />
+      <span class="k3-label-large">Page {nb(page)} sur {nb(pages)}</span>
+      <BoutonIcone icone="chevron_right" nom="Page suivante" disabled={page >= pages} onClick={() => aller(page + 1)} />
+    </nav>
   );
+}
+
+/** Nombre de résultats, annoncé aux lecteurs d'écran. */
+export function Resultats({ children }: { children: ComponentChildren }) {
+  return <p class="compte k3-label-large" role="status">{children}</p>;
+}
+
+export function Recherche({ valeur, changer, nom }: { valeur: string; changer: (v: string) => void; nom: string }) {
+  return <RechercheK3 valeur={valeur} changer={changer} nom={nom} />;
 }
 
 const CONSO: [string, string, ((n: number) => string)?][] = [
@@ -33,76 +54,81 @@ const CONSO: [string, string, ((n: number) => string)?][] = [
   ['base', 'Taille de la base'],
 ];
 
-export function Tableau({ sortir }: { sortir: () => void }) {
+export function Tableau() {
   const { donnees: d, erreur, recharger } = useApi('tableau');
   if (erreur) return <Panne erreur={erreur} recharger={recharger} />;
   if (!d) return <><Entete titre="Accueil" /><Attente /></>;
   const e = d.etat;
   const max = Math.max(1, ...d.parSysteme.map((s: any) => s.jeux));
+  const chiffres: [string, number, string, string][] = [
+    ['#/systemes', d.nombres.systemes, 'système', 'systèmes'],
+    ['#/compagnies?genre=fabricants', d.nombres.fabricants, 'fabricant', 'fabricants'],
+    ['#/compagnies?genre=developpeurs', d.nombres.developpeurs, 'développeur', 'développeurs'],
+    ['#/compagnies', d.nombres.compagnies ?? 0, 'compagnie', 'compagnies'],
+    ['#/genres', d.nombres.genres ?? 0, 'genre', 'genres'],
+    ['#/jeux', d.nombres.medias, 'média', 'médias'],
+    ['#/roms', d.nombres.roms, 'fichier de jeu', 'fichiers de jeu'],
+  ];
   return (
     <>
       <Entete titre="Accueil">
-        <BoutonIcone icone="logout" nom="Se déconnecter" class="mobile" onClick={sortir} />
         <Bouton genre="plein" icone="add" href="#/jeux/nouveau">Nouveau jeu</Bouton>
       </Entete>
-      {compte.role === 'admin' && !e.ouvert && <p class="alerte" role="alert"><Icone nom="warning" />Plafond du mois atteint : la lecture publique est coupée jusqu’au 1er du mois prochain.</p>}
-      {compte.role === 'admin' && !e.ajouts && <p class="alerte" role="alert"><Icone nom="warning" />Plus de place : supprimez des fiches ou des médias, puis videz la corbeille.</p>}
-      <div class="tableau">
-        <section class="carte heros">
-          <a href="#/jeux" class="grand-nombre"><strong>{nb(d.nombres.jeux)}</strong> {d.nombres.jeux > 1 ? 'jeux' : 'jeu'}</a>
-          <ul>
-            <li><strong>{nb(d.nombres.systemes)}</strong> {d.nombres.systemes > 1 ? 'systèmes' : 'système'}</li>
-            <li><strong>{nb(d.nombres.fabricants)}</strong> {d.nombres.fabricants > 1 ? 'fabricants' : 'fabricant'}</li>
-            <li><strong>{nb(d.nombres.developpeurs)}</strong> {d.nombres.developpeurs > 1 ? 'développeurs' : 'développeur'}</li>
-            <li><strong>{nb(d.nombres.compagnies ?? 0)}</strong> {(d.nombres.compagnies ?? 0) > 1 ? 'compagnies' : 'compagnie'}</li>
-            <li><strong>{nb(d.nombres.medias)}</strong> médias</li>
-            <li><a href="#/roms"><strong>{nb(d.nombres.roms)}</strong> fichiers de jeu</a></li>
+      {compte.role === 'admin' && !e.ouvert && <p class="alerte" role="alert"><Ms nom="warning" />Plafond du mois atteint : la lecture publique est coupée jusqu’au 1er du mois prochain.</p>}
+      {compte.role === 'admin' && !e.ajouts && <p class="alerte" role="alert"><Ms nom="warning" />Plus de place : supprimez des fiches ou des médias, puis videz la corbeille.</p>}
+      <div class="k3-layout-grid tableau">
+        <k3-card variant="filled" class="heros demi">
+          <a href="#/jeux" class="grand-nombre"><strong class="k3-display-large-emphasized">{nb(d.nombres.jeux)}</strong> <span class="k3-headline-small">{d.nombres.jeux > 1 ? 'jeux' : 'jeu'}</span></a>
+          <ul class="chiffres">
+            {chiffres.map(([h, n, un, des]) => (
+              <li key={h + un}><a href={h}><strong>{nb(n)}</strong> {n > 1 ? des : un}</a></li>
+            ))}
           </ul>
           {d.nombres.jeux > 0 && (
-            <div class="manques">
-              <a class="puce-lien" href="#/jeux?manque=box-2D">{nb(d.nombres.sans_boite)} sans boîte</a>
-              <a class="puce-lien" href="#/jeux?manque=texte">{nb(d.nombres.sans_texte)} sans texte</a>
+            <div slot="actions" class="rangee">
+              <Bouton href="#/jeux?manque=box-2D" icone="image_not_supported">{nb(d.nombres.sans_boite)} sans boîte</Bouton>
+              <Bouton href="#/jeux?manque=texte" icone="notes">{nb(d.nombres.sans_texte)} sans texte</Bouton>
             </div>
           )}
-        </section>
+        </k3-card>
         {compte.role === 'admin' && (
-          <section class="carte conso">
-            <h2>Consommation</h2>
-            {CONSO.map(([c, nom, ecrire]) => (
-              <Jauge key={c} nom={nom} valeur={e.usage[c]} plafond={e.plafonds[c]} limite={e.limites[c]} ecrire={ecrire} />
-            ))}
-            <small>Tout s’arrête à 80 % des limites gratuites. Le temps de calcul est une estimation.</small>
-          </section>
+          <k3-card variant="filled" class="demi conso">
+            <h2 slot="headline">Consommation</h2>
+            <div class="jauges">
+              {CONSO.map(([c, nom, ecrire]) => (
+                <Jauge key={c} nom={nom} valeur={e.usage[c]} plafond={e.plafonds[c]} limite={e.limites[c]} ecrire={ecrire} />
+              ))}
+            </div>
+            <p class="k3-body-small doux">Tout s’arrête à 80 % des limites gratuites. Le temps de calcul est une estimation.</p>
+          </k3-card>
         )}
-        <section class="carte">
-          <h2>Derniers changements</h2>
+        <k3-card variant="filled" class="demi">
+          <h2 slot="headline">Derniers changements</h2>
           {d.recents.length ? (
-            <ul class="lignes">
+            <k3-list variant="standard" label="Derniers changements">
               {d.recents.map((j: any) => (
-                <li key={j.id}>
-                  <a href={'#/jeux/' + j.id}>
-                    <Vignette id={j.boite} />
-                    <span class="deux"><strong>{j.titre}</strong><small>{j.systeme_nom} · {quand(j.maj)}</small></span>
-                  </a>
-                </li>
+                <k3-list-item key={j.id} href={'#/jeux/' + j.id}>
+                  <Vignette id={j.boite} slot="leading" />
+                  <span slot="headline">{j.titre}</span>
+                  <span slot="supporting">{j.systeme_nom} · {quand(j.maj)}</span>
+                </k3-list-item>
               ))}
-            </ul>
+            </k3-list>
           ) : <p class="doux">Aucune fiche pour l’instant. Celles que ScreenBox valide arriveront ici.</p>}
-        </section>
+        </k3-card>
         {d.parSysteme.length > 0 && (
-          <section class="carte">
-            <h2>Systèmes les plus remplis</h2>
-            <ul class="barres">
+          <k3-card variant="filled" class="demi">
+            <h2 slot="headline">Systèmes les plus remplis</h2>
+            <k3-list variant="standard" label="Systèmes les plus remplis">
               {d.parSysteme.map((s: any) => (
-                <li key={s.id}>
-                  <a href={'#/jeux?systeme=' + s.id}>
-                    <span>{s.nom}</span><strong>{nb(s.jeux)}</strong>
-                    <i style={{ width: `${(s.jeux / max) * 100}%` }} />
-                  </a>
-                </li>
+                <k3-list-item key={s.id} href={'#/jeux?systeme=' + s.id}>
+                  <span slot="headline">{s.nom}</span>
+                  <k3-progress slot="supporting" value={s.jeux / max} show-stop="false" aria-label={`${s.nom} : ${pluriel(s.jeux, 'jeu', 'jeux')}`} />
+                  <span slot="trailing" class="k3-label-large">{nb(s.jeux)}</span>
+                </k3-list-item>
               ))}
-            </ul>
-          </section>
+            </k3-list>
+          </k3-card>
         )}
       </div>
     </>
@@ -139,7 +165,7 @@ export function Systemes() {
   const liste = base.filter((s: any) => !alpha || lettreDe(s.nom) === alpha);
   return (
     <>
-      <Entete titre="Systèmes">
+      <Entete titre="Systèmes" sousTitre={donnees ? pluriel(tous.length, 'système') : undefined}>
         {compte.role === 'admin' && (
           <Bouton genre="plein" icone="add" onClick={() => ouvrir({ nouveau: true, id: '', nom: '', fabricant: '', categorie: 'console', annee: '', ordre: 1000, alias: [] })}>
             Nouveau
@@ -161,26 +187,22 @@ export function Systemes() {
         <Vide icone="devices" titre="Aucun système trouvé" />
       ) : (
         <>
-          <p class="compte" role="status">{pluriel(liste.length, 'système')}</p>
-          <ul class="grille-nav">
+          <Resultats>{pluriel(liste.length, 'système')}</Resultats>
+          <ul class="grille-cartes k3-layout-grid" aria-label="Systèmes">
             {liste.map((s: any) => (
               <li key={s.id}>
-                <a href={'#/systemes/' + s.id}>
-                  {logoSysteme(s) ? <img src={logoSysteme(s)!} alt="" /> : null}
-                  <strong>{s.nom}</strong>
-                  <small>{[s.fabricant, s.annee].filter(Boolean).join(' · ') || s.categorie}</small>
-                  <span class={s.jeux ? 'badge plein' : 'badge'}>{s.jeux ? pluriel(s.jeux, 'jeu', 'jeux') : 'vide'}</span>
-                </a>
+                <a class="lien-carte" href={'#/systemes/' + s.id}><CarteSysteme s={s} /></a>
               </li>
             ))}
           </ul>
-          <Alphas bas valeur={alpha} changer={poserAlpha} lettres={lettres} />
         </>
       )}
       {compte.role === 'admin' && ouvert && <EditerSysteme s={ouvert} fermer={(change) => (ouvrir(null), change && recharger())} />}
     </>
   );
 }
+
+// ---------------------------------------------------------------- compagnies
 
 const GENRES = [
   ['toutes', 'Toutes', 'compagnies', 'compagnie', 'compagnies'],
@@ -216,13 +238,14 @@ export function Societes({ p }: { p: URLSearchParams }) {
     ? (donnees?.compagnies ?? [])
     : (donnees?.[genre] ?? []).filter((s: any) => net([s.nom, s.pays, s.site].join(' ')).includes(net(texte.trim())));
   const cible = toutes ? 'compagnies' : genre;
+  const total = toutes ? donnees?.total ?? 0 : liste.length;
   return (
     <>
-      <Entete titre="Compagnies">
+      <Entete titre="Compagnies" sousTitre={donnees ? pluriel(total, meta[1] === 'Toutes' ? 'compagnie' : meta[1].slice(0, -1).toLowerCase(), meta[1] === 'Toutes' ? 'compagnies' : meta[1].toLowerCase()) : undefined}>
         {compte.role === 'admin' && <Bouton genre="plein" icone="add" onClick={() => ouvrir({ nouveau: true, nom: '', pays: '', annee: '', site: '', notes: '' })}>Nouveau</Bouton>}
       </Entete>
       <div class="outils">
-        <Choix nom="Liste" valeur={genre} changer={(v) => { location.hash = '#/compagnies?genre=' + v; }} options={GENRES.map((g) => [g[0], g[1]])} />
+        <GroupeConnecte nom="Liste" valeur={genre === 'toutes' ? '' : genre} changer={(v) => { location.hash = '#/compagnies?genre=' + (v || 'toutes'); }} options={GENRES.map((g) => [g[0] === 'toutes' ? '' : g[0], g[1]])} />
         <Recherche valeur={texte} changer={saisir} nom="Chercher une compagnie" />
       </div>
       {toutes && <Alphas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('compagnies', p, { alpha, genre: 'toutes' })} lettres={donnees?.lettres} />}
@@ -230,30 +253,26 @@ export function Societes({ p }: { p: URLSearchParams }) {
         <Vide icone="groups" titre="Aucune compagnie" />
       ) : (
         <>
-          <p class="compte" role="status">{pluriel(toutes ? donnees.total : liste.length, meta[1] === 'Toutes' ? 'compagnie' : meta[1].slice(0, -1).toLowerCase(), meta[1] === 'Toutes' ? 'compagnies' : meta[1].toLowerCase())}</p>
-          <ul class="grille-systemes">
+          <Resultats>{pluriel(total, meta[1] === 'Toutes' ? 'compagnie' : meta[1].slice(0, -1).toLowerCase(), meta[1] === 'Toutes' ? 'compagnies' : meta[1].toLowerCase())}</Resultats>
+          <ul class="grille-cartes k3-layout-grid" aria-label="Compagnies">
             {liste.map((s: any) => (
               <li key={s.id}>
-                <a class="fiche-societe" href={`#/compagnies/${cible}/${s.id}`}>
-                  {(s.logo_id || s.logo) ? <img src={adresseMediaSociete(s.logo_id ?? s.logo)} alt="" /> : null}
-                  <strong>{s.nom}</strong>
-                  <small>{[s.ss_nom && s.ss_nom !== s.nom ? s.ss_nom : '', s.pays, s.annee].filter(Boolean).join(' · ') || '—'}</small>
-                  <span class={(s.nombre || s.jeux_edites || s.jeux_developpes) ? 'badge plein' : 'badge'}>
-                    {toutes
-                      ? [s.jeux_edites != null ? pluriel(s.jeux_edites, 'édité', 'édités') : '', s.jeux_developpes != null ? pluriel(s.jeux_developpes, 'développé', 'développés') : ''].filter(Boolean).join(' · ') || '—'
-                      : s.nombre ? pluriel(s.nombre, meta[3], meta[4]) : 'aucun lien'}
-                  </span>
+                <a class="lien-carte" href={`#/compagnies/${cible}/${s.id}`}>
+                  <k3-card variant="filled" class="carte-systeme">
+                    <span class="carte-logo" aria-hidden="true">{(s.logo_id || s.logo) ? <img src={adresseMediaSociete(s.logo_id ?? s.logo)} alt="" loading="lazy" decoding="async" /> : null}</span>
+                    <span slot="headline">{s.nom}</span>
+                    <span slot="subhead">{[s.ss_nom && s.ss_nom !== s.nom ? s.ss_nom : '', s.pays, s.annee].filter(Boolean).join(' · ') || '—'}</span>
+                    <span class={(s.nombre || s.jeux_edites || s.jeux_developpes) ? 'compteur plein' : 'compteur'}>
+                      {toutes
+                        ? [s.jeux_edites != null ? pluriel(s.jeux_edites, 'édité', 'édités') : '', s.jeux_developpes != null ? pluriel(s.jeux_developpes, 'développé', 'développés') : ''].filter(Boolean).join(' · ') || '—'
+                        : s.nombre ? pluriel(s.nombre, meta[3], meta[4]) : 'aucun lien'}
+                    </span>
+                  </k3-card>
                 </a>
               </li>
             ))}
           </ul>
-          {toutes && donnees.pages > 1 && (
-            <nav class="pages" aria-label="Pages">
-              <BoutonIcone icone="chevron_left" nom="Page précédente" disabled={donnees.page <= 1} onClick={() => (changerListe('compagnies', p, { page: String(donnees.page - 1), genre: 'toutes' }), scrollTo(0, 0))} />
-              <span>Page {nb(donnees.page)} sur {nb(donnees.pages)}</span>
-              <BoutonIcone icone="chevron_right" nom="Page suivante" disabled={donnees.page >= donnees.pages} onClick={() => (changerListe('compagnies', p, { page: String(donnees.page + 1), genre: 'toutes' }), scrollTo(0, 0))} />
-            </nav>
-          )}
+          {toutes && <Pages page={donnees.page} pages={donnees.pages} changer={(n) => changerListe('compagnies', p, { page: String(n), genre: 'toutes' })} />}
           {toutes && <Alphas bas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('compagnies', p, { alpha, genre: 'toutes' })} lettres={donnees.lettres} />}
         </>
       )}
@@ -268,67 +287,65 @@ export function FicheSociete({ genre, sid }: { genre: string; sid: string }) {
   const { donnees, erreur, recharger } = useApi(meta && id ? `${meta[2] === 'compagnies' || genre === 'compagnies' || genre === 'toutes' ? 'compagnies' : genre}/${id}` : null);
   const [ouvert, ouvrir] = useState(false);
   const liste = genre === 'toutes' || genre === 'compagnies' ? 'compagnies' : genre;
+  const retour = `#/compagnies?genre=${liste === 'compagnies' ? 'toutes' : liste}`;
   if (!meta || !id) return <Vide icone="groups" titre="Compagnie inconnue"><Bouton genre="plein" href="#/compagnies">Retour</Bouton></Vide>;
   if (erreur) return <Panne erreur={erreur} recharger={recharger} />;
-  if (!donnees) return <><Entete titre="Compagnie" /><Attente /></>;
+  if (!donnees) return <><Entete titre="Compagnie" retour={retour} /><Attente /></>;
   const f = donnees.fiche;
   const logo = (f.medias ?? []).find((m: any) => m.type === 'logo') ?? (f.medias ?? [])[0];
   const mono = (f.medias ?? []).find((m: any) => m.type === 'logo-mono');
+  const role = meta[1] === 'Toutes' ? 'Compagnie' : meta[1].slice(0, -1);
   return (
     <>
-      <Entete titre={f.nom}>
-        <Bouton href={`#/compagnies?genre=${liste === 'compagnies' ? 'toutes' : liste}`}>Retour</Bouton>
+      <Entete titre={f.nom} retour={retour} sousTitre={role}>
         {compte.role === 'admin' && <Bouton genre="plein" icone="edit" onClick={() => ouvrir(true)}>Modifier</Bouton>}
       </Entete>
-      <div class="fiche societe-fiche">
-        <section class="carte">
+      <div class="k3-layout-grid">
+        <k3-card variant="filled" class="k3-col-full">
           <div class="societe-tete">
             {logo && <img class="societe-logo" src={adresseMediaSociete(logo.id)} alt="" />}
             {mono && <img class="societe-logo mono" src={adresseMediaSociete(mono.id)} alt="" />}
-            <div>
-              <p class="doux">{meta[1] === 'Toutes' ? 'Compagnie' : meta[1].slice(0, -1)}</p>
-              {f.ss_nom && f.ss_nom !== f.nom && <p>{f.ss_nom}</p>}
-              <p>{[f.pays, f.annee, f.site].filter(Boolean).join(' · ') || 'Pays, année et site non renseignés.'}</p>
-              {f.site && /^https:\/\//i.test(f.site) && <p><a href={f.site} rel="noreferrer noopener" target="_blank">{f.site}</a></p>}
+            <div class="pile">
+              {f.ss_nom && f.ss_nom !== f.nom && <p class="k3-title-medium">{f.ss_nom}</p>}
+              <p class="k3-body-medium">{[f.pays, f.annee].filter(Boolean).join(' · ') || 'Pays et année non renseignés.'}</p>
+              {f.site && /^https:\/\//i.test(f.site) && <p class="k3-body-medium"><a class="lien" href={f.site} rel="noreferrer noopener" target="_blank">{f.site}</a></p>}
             </div>
           </div>
-          <ul class="societe-chiffres">
+          <ul class="chiffres">
             <li><strong>{f.jeux_edites ?? '—'}</strong> jeux édités</li>
             <li><strong>{f.jeux_developpes ?? '—'}</strong> jeux développés</li>
             <li><strong>{f.hacks ?? '—'}</strong> hacks</li>
             <li><strong>{nb(donnees.systemes.length)}</strong> {donnees.systemes.length > 1 ? 'systèmes' : 'système'} ici</li>
             <li><strong>{nb(donnees.jeux.length)}</strong> {donnees.jeux.length > 1 ? 'jeux' : 'jeu'} ici</li>
           </ul>
-          {f.notes && <p class="notes">{f.notes}</p>}
-        </section>
-        <section class="carte">
-          <h2>Systèmes</h2>
+          {f.notes && <p class="notes k3-body-medium">{f.notes}</p>}
+        </k3-card>
+        <k3-card variant="filled" class="demi">
+          <h2 slot="headline">Systèmes</h2>
           {donnees.systemes.length ? (
-            <ul class="lignes">
+            <k3-list variant="standard" label="Systèmes">
               {donnees.systemes.map((s: any) => (
-                <li key={s.id}>
-                  <a href="#/systemes">
-                    <span class="deux"><strong>{s.nom}</strong><small>{[s.categorie, s.annee, s.jeux ? pluriel(s.jeux, 'jeu', 'jeux') : ''].filter(Boolean).join(' · ')}</small></span>
-                  </a>
-                </li>
+                <k3-list-item key={s.id} href={'#/systemes/' + s.id}>
+                  <span slot="headline">{s.nom}</span>
+                  <span slot="supporting">{[s.categorie, s.annee, s.jeux ? pluriel(s.jeux, 'jeu', 'jeux') : ''].filter(Boolean).join(' · ')}</span>
+                </k3-list-item>
               ))}
-            </ul>
+            </k3-list>
           ) : <p class="doux">Aucun système relié dans cette base.</p>}
-        </section>
-        <section class="carte">
-          <h2>Jeux</h2>
+        </k3-card>
+        <k3-card variant="filled" class="demi">
+          <h2 slot="headline">Jeux</h2>
           {donnees.jeux.length ? (
-            <ul class="lignes">
+            <k3-list variant="standard" label="Jeux">
               {donnees.jeux.map((j: any) => (
-                <li key={j.id}>
-                  <a href={'#/jeux/' + j.id}>
-                    <span class="deux"><strong>{j.titre}</strong><small>{[j.systeme_nom, j.annee].filter(Boolean).join(' · ')}</small></span>
-                  </a>
-                </li>
+                <k3-list-item key={j.id} href={'#/jeux/' + j.id}>
+                  <span slot="headline">{j.titre}</span>
+                  <span slot="supporting">{[j.systeme_nom, j.annee].filter(Boolean).join(' · ')}</span>
+                </k3-list-item>
               ))}
-            </ul>
+            </k3-list>
           ) : <p class="doux">Aucun jeu relié dans cette base.</p>}
-        </section>
+        </k3-card>
       </div>
       {compte.role === 'admin' && ouvert && <EditerSociete genre={liste} s={f} fermer={(change) => (ouvrir(false), change && recharger())} />}
     </>
@@ -380,6 +397,8 @@ function EditerSociete({ genre, s, fermer }: { genre: string; s: any; fermer: (c
   );
 }
 
+// ---------------------------------------------------------------- ROMs
+
 export function Roms({ p }: { p: URLSearchParams }) {
   const [texte, saisir] = useState(p.get('recherche') ?? '');
   const [depot, ouvrirDepot] = useState(false);
@@ -412,9 +431,12 @@ export function Roms({ p }: { p: URLSearchParams }) {
   const roms: any[] = d?.roms ?? [];
   return (
     <>
-      <Entete titre="ROMs">
+      <Entete titre="ROMs" sousTitre={d ? pluriel(d.total, 'fichier', 'fichiers') : undefined}>
         {compte.role === 'admin' && <Bouton genre="plein" icone="folder_zip" onClick={() => ouvrirDepot(true)}>Ajouter depuis des fichiers</Bouton>}
       </Entete>
+      <div class="outils">
+        <Recherche valeur={texte} changer={saisir} nom="Chercher un fichier, un jeu ou une empreinte" />
+      </div>
       {s && (
         <>
           <Prefitres
@@ -426,9 +448,6 @@ export function Roms({ p }: { p: URLSearchParams }) {
         </>
       )}
       <FiltresDump dump={p.get('dump') ?? ''} langue={p.get('langue') ?? ''} changer={(c) => changerListe('roms', p, { dump: c.dump ?? p.get('dump') ?? '', langue: c.langue ?? p.get('langue') ?? '' })} />
-      <div class="outils">
-        <Recherche valeur={texte} changer={saisir} nom="Chercher un fichier, un jeu ou une empreinte" />
-      </div>
       <Alphas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('roms', p, { alpha })} lettres={d?.lettres} />
       {erreur ? <Panne erreur={erreur} recharger={recharger} /> : !d ? <Attente lignes={8} /> : !roms.length ? (
         <Vide icone="folder_zip" titre="Aucun fichier de jeu">
@@ -436,41 +455,25 @@ export function Roms({ p }: { p: URLSearchParams }) {
         </Vide>
       ) : (
         <>
-          <p class="compte" role="status">{pluriel(d.total, 'fichier', 'fichiers')}</p>
-          <ul class={`liste ${charge ? 'charge' : ''}`}>
+          <Resultats>{pluriel(d.total, 'fichier', 'fichiers')}</Resultats>
+          <k3-list variant="segmented" label="Fichiers de jeu" class={charge ? 'charge' : ''}>
             {roms.map((r) => (
-              <li key={r.id}>
-                <a href={'#/jeux/' + r.jeu_id}>
-                  <span class="vignette"><Icone nom="folder_zip" taille={20} /></span>
-                  <span class="deux">
-                    <strong>{r.nom}</strong>
-                    <small>{[r.titre, r.systeme_nom, r.dump && r.dump !== 'inconnu' ? r.dump : '', (r.langues ?? []).join(', '), r.taille != null ? octets(r.taille) : ''].filter(Boolean).join(' · ')}</small>
-                    <span class="hash">{[r.crc && `CRC ${r.crc}`, r.md5 && `MD5 ${r.md5}`, r.sha1 && `SHA-1 ${r.sha1}`].filter(Boolean).join(' · ') || 'Empreinte absente'}</span>
-                  </span>
-                </a>
-              </li>
+              <k3-list-item key={r.id} href={'#/jeux/' + r.jeu_id} lines="three">
+                <span slot="leading" class="vignette"><Ms nom="folder_zip" /></span>
+                <span slot="headline">{r.nom}</span>
+                <span slot="supporting">
+                  {[r.titre, r.systeme_nom, r.dump && r.dump !== 'inconnu' ? r.dump : '', (r.langues ?? []).join(', '), r.taille != null ? octets(r.taille) : ''].filter(Boolean).join(' · ')}
+                  <span class="hash">{[r.crc && `CRC ${r.crc}`, r.md5 && `MD5 ${r.md5}`, r.sha1 && `SHA-1 ${r.sha1}`].filter(Boolean).join(' · ') || 'Empreinte absente'}</span>
+                </span>
+              </k3-list-item>
             ))}
-          </ul>
-          {d.pages > 1 && (
-            <nav class="pages" aria-label="Pages">
-              <BoutonIcone icone="chevron_left" nom="Page précédente" disabled={d.page <= 1} onClick={() => (changerListe('roms', p, { page: String(d.page - 1) }), scrollTo(0, 0))} />
-              <span>Page {nb(d.page)} sur {nb(d.pages)}</span>
-              <BoutonIcone icone="chevron_right" nom="Page suivante" disabled={d.page >= d.pages} onClick={() => (changerListe('roms', p, { page: String(d.page + 1) }), scrollTo(0, 0))} />
-            </nav>
-          )}
+          </k3-list>
+          <Pages page={d.page} pages={d.pages} changer={(n) => changerListe('roms', p, { page: String(n) })} />
           <Alphas bas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('roms', p, { alpha })} lettres={d.lettres} />
         </>
       )}
       {compte.role === 'admin' && depot && <ImportRoms systeme={p.get('systeme') ?? ''} systemes={systemes} fermer={() => ouvrirDepot(false)} fini={recharger} />}
     </>
-  );
-}
-
-export function Recherche({ valeur, changer, nom }: { valeur: string; changer: (v: string) => void; nom: string }) {
-  return (
-    <div class="recherche">
-      <Champ nom={nom} valeur={valeur} changer={changer} type="search" />
-    </div>
   );
 }
 
@@ -511,31 +514,31 @@ export function Journal() {
     <>
       <Entete titre="Journal" />
       {!donnees ? <Attente /> : !lots.length ? <Vide icone="history" titre="Aucun changement" /> : (
-        <ol class="journal">
+        <k3-list variant="segmented" label="Journal" class="journal">
           {lots.map((l) => {
             const [icone, nom] = ACTIONS[l.action] ?? ['edit', l.action];
             const lien = l.nombre === 1 && l.cible === 'jeu' && l.action !== 'supprimer' ? '#/jeux/' + l.cible_id : null;
             const titre = l.titres.join(', ') + (l.nombre > l.titres.length ? `… (${nb(l.nombre)})` : '');
             return (
-              <li key={l.lot} class={`${l.action} ${l.annule ? 'annule' : ''}`}>
-                <span class="pastille"><Icone nom={icone} /></span>
-                <span class="deux">
-                  <strong>{lien ? <a href={lien}>{titre}</a> : titre}</strong>
-                  <small>
-                    {nom}{l.action === 'modifier' && l.resume ? ` : ${l.resume.split(', ').map((c: string) => CHAMPS[c] ?? c).join(', ')}` : ''}
-                    {' · '}{l.auteur === 'screenbox' ? 'ScreenBox' : 'vous'} · {quand(l.date)}{l.annule ? ' · annulé' : ''}
-                  </small>
+              <k3-list-item key={l.lot} class={`${l.action} ${l.annule ? 'annule' : ''}`}>
+                <span slot="leading" class="pastille"><Ms nom={icone} /></span>
+                <span slot="headline">{lien ? <a class="lien" href={lien}>{titre}</a> : titre}</span>
+                <span slot="supporting">
+                  {nom}{l.action === 'modifier' && l.resume ? ` : ${l.resume.split(', ').map((c: string) => CHAMPS[c] ?? c).join(', ')}` : ''}
+                  {' · '}{l.auteur === 'screenbox' ? 'ScreenBox' : 'vous'} · {quand(l.date)}{l.annule ? ' · annulé' : ''}
                 </span>
-                {!l.annule && <BoutonIcone icone="undo" nom={`Annuler : ${nom}, ${titre}`} onClick={() => annuler(l)} />}
-              </li>
+                {!l.annule && <span slot="trailing"><BoutonIcone icone="undo" nom={`Annuler : ${nom}, ${titre}`} onClick={() => annuler(l)} /></span>}
+              </k3-list-item>
             );
           })}
-        </ol>
+        </k3-list>
       )}
       {suivant && (
-        <Bouton class="centre" onClick={() => api('GET', 'journal?avant=' + suivant).then((d) => (poserSuite([...suite, ...d.lots]), poserSuivant(d.suivant)), signaler)}>
-          Voir plus
-        </Bouton>
+        <div class="centre">
+          <Bouton onClick={() => api('GET', 'journal?avant=' + suivant).then((d) => (poserSuite([...suite, ...d.lots]), poserSuivant(d.suivant)), signaler)}>
+            Voir plus
+          </Bouton>
+        </div>
       )}
     </>
   );
@@ -625,82 +628,63 @@ export function Donnees() {
     <>
       <Entete titre="Données" />
       {avance && (
-        <section class="carte avance" role="status">
-          <progress value={avance.fait} max={avance.total || 1} aria-label="Avancement" />
-          <span>{avance.texte}</span>
-          {occupe === 'tout' && <Bouton genre="texte" onClick={() => arret.current?.abort()}>Arrêter</Bouton>}
-        </section>
+        <k3-card variant="filled" class="avance" role="status">
+          <k3-progress value={avance.fait / (avance.total || 1)} label={avance.texte} show-percent />
+          {occupe === 'tout' && <div slot="actions"><Bouton genre="texte" onClick={() => arret.current?.abort()}>Arrêter</Bouton></div>}
+        </k3-card>
       )}
-      <div class="tableau donnees">
-        <section class="carte heros">
-          <h2>Tout télécharger</h2>
-          <p>Fiches et médias, pour garder une copie complète chez vous.</p>
-          <Bouton genre="plein" icone="cloud_download" class="grand" occupe={occupe === 'tout'} disabled={!!occupe} onClick={tout}>Tout télécharger</Bouton>
-        </section>
-        <section class="carte">
-          <h2>Fiches seules</h2>
-          <p>Le JSON se réimporte ici. Le CSV s’ouvre dans un tableur.</p>
-          <div class="rangee">
+      <div class="k3-layout-grid donnees">
+        <k3-card variant="filled" class="heros demi">
+          <h2 slot="headline">Tout télécharger</h2>
+          <p class="k3-body-medium">Fiches et médias, pour garder une copie complète chez vous.</p>
+          <div slot="actions">
+            <Bouton genre="plein" icone="cloud_download" occupe={occupe === 'tout'} disabled={!!occupe} onClick={tout}>Tout télécharger</Bouton>
+          </div>
+        </k3-card>
+        <k3-card variant="filled" class="demi">
+          <h2 slot="headline">Fiches seules</h2>
+          <p class="k3-body-medium doux">Le JSON se réimporte ici. Le CSV s’ouvre dans un tableur.</p>
+          <div slot="actions" class="rangee">
             <Bouton icone="download" occupe={occupe === 'json'} disabled={!!occupe} onClick={() => faire('json', async () => enregistrer(await toutesLesFiches(() => undefined), `screenbox-db-${dateFichier()}.json`))}>JSON</Bouton>
             <Bouton icone="download" occupe={occupe === 'csv'} disabled={!!occupe} onClick={() => faire('csv', async () => enregistrer(await toutLeCsv(), `screenbox-db-${dateFichier()}.csv`))}>CSV</Bouton>
             <Bouton icone="upload" occupe={occupe === 'import'} disabled={!!occupe} onClick={() => fichier.current?.click()}>Importer</Bouton>
-            <input ref={fichier} type="file" accept=".json,application/json" hidden onChange={(e) => {
-              const f = e.currentTarget.files?.[0];
-              e.currentTarget.value = '';
-              if (f) void importer(f);
-            }} />
           </div>
-        </section>
-        <section class="carte">
-          <h2>Corbeille</h2>
-          <p>{t ? (t.etat.usage.corbeille ? `${octets(t.etat.usage.corbeille)} de médias sans fiche, effacés après 30 jours.` : 'Aucun média à effacer.') : 'Lecture…'}</p>
-          <Bouton icone="restore_from_trash" disabled={!t?.etat.usage.corbeille || !!occupe} occupe={occupe === 'corbeille'} onClick={async () => {
-            if (await confirmerSuppression('le contenu de la corbeille', 'Ces médias ne pourront plus être rétablis depuis le journal.', { action: 'Vider' }))
-              await faire('corbeille', async () => {
-                const r = await api('POST', 'corbeille/vider', {});
-                annoncer(`${octets(r.octets)} libérés.`);
-                recharger();
-              });
-          }}>Vider la corbeille</Bouton>
-        </section>
-        <section class="carte sensible">
-          <h2>Tout supprimer</h2>
-          <p>Retire toutes les fiches de jeux. Les systèmes restent, et le journal permet de revenir en arrière.</p>
-          <Bouton genre="danger" icone="delete" disabled={!t?.nombres.jeux || !!occupe} onClick={async () => {
-            if (await confirmerSuppression('toutes les fiches', `${pluriel(t.nombres.jeux, 'jeu', 'jeux')} et leurs médias. Téléchargez d’abord une copie.`, { action: 'Tout supprimer', mot: 'TOUT SUPPRIMER' }))
-              await faire('raz', async () => {
-                const r = await api('POST', 'jeux/supprimer', { tout: true, confirmation: 'TOUT SUPPRIMER' });
-                annoncer(`${pluriel(r.supprimes, 'jeu supprimé', 'jeux supprimés')}.`);
-                recharger();
-              });
-          }}>Tout supprimer</Bouton>
-        </section>
+          <input ref={fichier} type="file" accept=".json,application/json" hidden onChange={(e) => {
+            const f = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (f) void importer(f);
+          }} />
+        </k3-card>
+        <k3-card variant="filled" class="demi">
+          <h2 slot="headline">Corbeille</h2>
+          <p class="k3-body-medium doux">{t ? (t.etat.usage.corbeille ? `${octets(t.etat.usage.corbeille)} de médias sans fiche, effacés après 30 jours.` : 'Aucun média à effacer.') : 'Lecture…'}</p>
+          <div slot="actions">
+            <Bouton icone="restore_from_trash" disabled={!t?.etat.usage.corbeille || !!occupe} occupe={occupe === 'corbeille'} onClick={async () => {
+              if (await confirmerSuppression('le contenu de la corbeille', 'Ces médias ne pourront plus être rétablis depuis le journal.', { action: 'Vider' }))
+                await faire('corbeille', async () => {
+                  const r = await api('POST', 'corbeille/vider', {});
+                  annoncer(`${octets(r.octets)} libérés.`);
+                  recharger();
+                });
+            }}>Vider la corbeille</Bouton>
+          </div>
+        </k3-card>
+        <k3-card variant="outlined" class="demi sensible">
+          <h2 slot="headline">Tout supprimer</h2>
+          <p class="k3-body-medium doux">Retire toutes les fiches de jeux. Les systèmes restent, et le journal permet de revenir en arrière.</p>
+          <div slot="actions">
+            <Bouton genre="danger" icone="delete" disabled={!t?.nombres.jeux || !!occupe} onClick={async () => {
+              if (await confirmerSuppression('toutes les fiches', `${pluriel(t.nombres.jeux, 'jeu', 'jeux')} et leurs médias. Téléchargez d’abord une copie.`, { action: 'Tout supprimer', mot: 'TOUT SUPPRIMER' }))
+                await faire('raz', async () => {
+                  const r = await api('POST', 'jeux/supprimer', { tout: true, confirmation: 'TOUT SUPPRIMER' });
+                  annoncer(`${pluriel(r.supprimes, 'jeu supprimé', 'jeux supprimés')}.`);
+                  recharger();
+                });
+            }}>Tout supprimer</Bouton>
+          </div>
+        </k3-card>
       </div>
     </>
   );
 }
 
-export function Genres({ p }: { p: URLSearchParams }) {
-  const { donnees, erreur, recharger } = useApi('genres');
-  const choisi = p.get('genre') ?? '';
-  if (erreur) return <Panne erreur={erreur} recharger={recharger} />;
-  if (!donnees) return <><Entete titre="Genres" /><Attente /></>;
-  const genres: { nom: string; jeux: number }[] = donnees.genres ?? [];
-  return (
-    <>
-      <Entete titre="Genres" />
-      {!genres.length ? <Vide icone="category" titre="Aucun genre pour l’instant" /> : (
-        <ul class="grille-systemes">
-          {genres.map((g) => (
-            <li key={g.nom}>
-              <a class={`fiche-societe ${choisi === g.nom ? 'choisi' : ''}`} href={`#/jeux?genre=${encodeURIComponent(g.nom)}`}>
-                <strong>{g.nom}</strong>
-                <span class="badge plein">{pluriel(g.jeux, 'jeu', 'jeux')}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}

@@ -11,5 +11,5 @@ alwaysApply: false
 - Secrets : jamais dans le code versionné, les journaux, les skills, les réponses.
 - Session : cookie `__Host-sbdb`, CSRF, origine. Jeton ScreenBox limité à `valider`.
 - Médias : octets magiques, taille, SHA-1. SVG et HTML refusés.
-- Scrape : hôtes de `HOTES_SS` dans `serveur/catalogue-source.ts` seulement.
+- Scrape : hôtes de la source configurée (`SOURCE_CATALOGUE`, `creerSource` dans `serveur/catalogue-source.ts`) seulement. Aucune adresse ni nom du catalogue externe dans le dépôt.
 - Audit lecture seule : skill `security-audit`. Agent : `security-quality-auditor`.

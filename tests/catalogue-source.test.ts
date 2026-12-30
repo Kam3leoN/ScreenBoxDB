@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aliasCompagnie, choisirCompagnie, lireCatalogueCompagnies, lireDernierePage, lireFicheCompagnie, lireListeCompagnies, lireListeSystemes, nomsLanceurs, sansSociete, urlAutorisee, urlLogoCompagnie } from '../serveur/catalogue-source.js';
+import { aliasCompagnie, choisirCompagnie, creerSource, lireCatalogueCompagnies, lireDernierePage, lireFicheCompagnie, lireListeCompagnies, lireListeSystemes, nomsLanceurs, sansSociete, urlAutorisee, urlLogoCompagnie } from '../serveur/catalogue-source.js';
+
+const SOURCE = creerSource('https://www.catalogue.test');
 
 const LISTE = `
 <a href="companieinfos.php?companyid=286"><b><font class="fontsemibig">Nintendo</font></b></a>
@@ -54,17 +56,27 @@ describe('lecture du catalogue des compagnies', () => {
     expect(sansSociete('Ports')).toBe(true);
     expect(aliasCompagnie('Epoch Co')).toEqual(['epoch']);
     expect(aliasCompagnie('3DO Company')).toEqual(['the3docompany', '3do']);
-    expect(urlLogoCompagnie(286, 'wheel')).toContain('companyid=286&media=wheel');
-    expect(urlLogoCompagnie(286, 'wheel')).toContain('maxwidth=565');
+    expect(urlLogoCompagnie(SOURCE, 286, 'wheel')).toBe(
+      'https://www.catalogue.test/image.php?companyid=286&media=wheel&region=&num=&version=&maxwidth=565&maxheight=200',
+    );
   });
   it('lit le nom et la présence des logos', () => {
     expect(lireFicheCompagnie(FICHE, 3)).toEqual({ id: 3, nom: 'SEGA', logo: true, logo_mono: true });
     expect(lireFicheCompagnie('<html></html>', 3)).toBeNull();
   });
-  it('refuse un hôte hors liste', () => {
-    expect(urlAutorisee(new URL('https://www.screenscraper.fr/companies.php'))).toBe(true);
-    expect(urlAutorisee(new URL('https://evil.test/'))).toBe(false);
-    expect(urlAutorisee(new URL('http://www.screenscraper.fr/'))).toBe(false);
+  it('refuse un hôte hors de la source configurée', () => {
+    expect(urlAutorisee(SOURCE, new URL('https://www.catalogue.test/companies.php'))).toBe(true);
+    expect(urlAutorisee(SOURCE, new URL('https://catalogue.test/medias/groups/10/pictoliste.png'))).toBe(true);
+    expect(urlAutorisee(SOURCE, new URL('https://evil.test/'))).toBe(false);
+    expect(urlAutorisee(SOURCE, new URL('https://catalogue.test.evil.test/'))).toBe(false);
+    expect(urlAutorisee(SOURCE, new URL('http://www.catalogue.test/'))).toBe(false);
+  });
+  it('lit l’adresse du catalogue dans la configuration seulement', () => {
+    expect(SOURCE).toMatchObject({ origine: 'https://www.catalogue.test', medias: 'https://catalogue.test/medias/groups' });
+    expect([...SOURCE.hotes].sort()).toEqual(['api.catalogue.test', 'catalogue.test', 'www.catalogue.test']);
+    expect(() => creerSource(undefined)).toThrow(/SOURCE_CATALOGUE/);
+    expect(() => creerSource('')).toThrow(/SOURCE_CATALOGUE/);
+    expect(() => creerSource('http://www.catalogue.test')).toThrow(/https/);
   });
   it('repère les logos et la dernière page du catalogue', () => {
     const html = `${LISTE_REELLE}

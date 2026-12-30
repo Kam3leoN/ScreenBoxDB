@@ -1,9 +1,28 @@
-// Lecture bornée des pages du catalogue des compagnies. Aucune évaluation, aucun secret.
+// Lecture bornée des pages du catalogue externe (compagnies, systèmes, genres). Aucune évaluation, aucun secret.
 import { cle } from './modeles.js';
 
-export const HOTES_SS = new Set(['www.screenscraper.fr', 'screenscraper.fr', 'api.screenscraper.fr']);
-export const ORIGINE_PAGES = 'https://www.screenscraper.fr';
-export const UA_SS = 'ScreenBoxDB/1.0 (company catalog)';
+/**
+ * Site du catalogue externe. Son adresse n'est écrite que dans .env.local (SOURCE_CATALOGUE) : seuls les scripts
+ * d'import la lisent, la fonction en ligne n'en a pas besoin.
+ */
+export interface Source {
+  /** Pages du catalogue, sans barre finale. */
+  origine: string;
+  /** Fichiers des genres. */
+  medias: string;
+  /** Seuls hôtes joignables, redirections comprises. */
+  hotes: ReadonlySet<string>;
+}
+
+export function creerSource(adresse: string | undefined): Source {
+  if (!adresse) throw new Error('SOURCE_CATALOGUE manque dans .env.local : adresse https du catalogue externe.');
+  const u = new URL(adresse);
+  if (u.protocol !== 'https:') throw new Error('SOURCE_CATALOGUE doit être une adresse https.');
+  const nu = u.hostname.replace(/^www\./, '');
+  return { origine: u.origin, medias: `https://${nu}/medias/groups`, hotes: new Set([u.hostname, nu, `www.${nu}`, `api.${nu}`]) };
+}
+
+export const UA_CATALOGUE = 'ScreenBoxDB/1.0 (company catalog)';
 export const LOGO_MAX = 2 * 1024 ** 2;
 
 /** Catégories ScreenBox qui ne sont pas des sociétés. */
@@ -32,7 +51,7 @@ export interface CompagnieCatalogue extends CompagnieListe {
   logo_mono: boolean;
 }
 
-export const ALPHAS_SS = ['0', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] as const;
+export const ALPHAS = ['0', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] as const;
 
 export interface CompagnieFiche {
   id: number;
@@ -120,10 +139,10 @@ export function sansSociete(nom: string): boolean {
   return SANS_SOCIETE.has(cle(nom));
 }
 
-export const LANCEURS_SS = ['recalbox', 'retropie', 'launchbox', 'hyperspin', 'thegamesdb'] as const;
-export type LanceurSS = (typeof LANCEURS_SS)[number];
+export const LANCEURS = ['recalbox', 'retropie', 'launchbox', 'hyperspin', 'thegamesdb'] as const;
+export type Lanceur = (typeof LANCEURS)[number];
 
-const LIBELLES_LANCEURS: Record<LanceurSS, RegExp> = {
+const LIBELLES_LANCEURS: Record<Lanceur, RegExp> = {
   recalbox: /Nom Recalbox\s*:\s*<b>([^<]*)<\/b>/i,
   retropie: /Nom Retropie\s*:\s*<b>([^<]*)<\/b>/i,
   launchbox: /Nom Launchbox\s*:\s*<b>([^<]*)<\/b>/i,
@@ -131,23 +150,23 @@ const LIBELLES_LANCEURS: Record<LanceurSS, RegExp> = {
   thegamesdb: /Nom TheGamesDB\s*:\s*<b>([^<]*)<\/b>/i,
 };
 
-export interface SystemeSS {
+export interface SystemeCatalogue {
   id: number;
   nom: string;
   compagnie: string;
-  lanceurs: Partial<Record<LanceurSS, string[]>>;
+  lanceurs: Partial<Record<Lanceur, string[]>>;
 }
 
 /** Liste `systemesinfos.php` : identifiant, nom et noms de dossiers des lanceurs. */
-export function lireListeSystemes(html: string): SystemeSS[] {
-  const out: SystemeSS[] = [];
+export function lireListeSystemes(html: string): SystemeCatalogue[] {
+  const out: SystemeCatalogue[] = [];
   for (const bloc of html.split(/<tr\s+class="csstabletr"/i).slice(1)) {
     const id = Number(/systemeinfos\.php\?plateforme=(\d{1,9})/.exec(bloc)?.[1]);
     const nom = decode(/<font class="fontbig">([^<]+)<\/font>/.exec(bloc)?.[1] ?? '').trim();
     if (!id || !nom) continue;
     const compagnie = decode((bloc.match(/<td[^>]*>([^<]*)<br>/i)?.[1] ?? '').replace(/<[^>]+>/g, '')).trim();
-    const lanceurs: Partial<Record<LanceurSS, string[]>> = {};
-    for (const lanceur of LANCEURS_SS) {
+    const lanceurs: Partial<Record<Lanceur, string[]>> = {};
+    for (const lanceur of LANCEURS) {
       const brut = LIBELLES_LANCEURS[lanceur].exec(bloc)?.[1] ?? '';
       const noms = brut.split(',').map((n) => decode(n).trim()).filter(Boolean);
       if (noms.length) lanceurs[lanceur] = [...new Set(noms)];
@@ -163,12 +182,12 @@ export function nomsLanceurs(lanceurs: Partial<Record<string, string[]>> | null 
 }
 
 /** `image.php` sans ces paramètres renvoie un corps vide. */
-export function urlLogoCompagnie(id: number, media: 'wheel' | 'logo-monochrome'): string {
-  return `${ORIGINE_PAGES}/image.php?companyid=${id}&media=${media}&region=&num=&version=&maxwidth=565&maxheight=200`;
+export function urlLogoCompagnie(source: Source, id: number, media: 'wheel' | 'logo-monochrome'): string {
+  return `${source.origine}/image.php?companyid=${id}&media=${media}&region=&num=&version=&maxwidth=565&maxheight=200`;
 }
 
-export function urlAutorisee(u: URL): boolean {
-  return u.protocol === 'https:' && HOTES_SS.has(u.hostname);
+export function urlAutorisee(source: Source, u: URL): boolean {
+  return u.protocol === 'https:' && source.hotes.has(u.hostname);
 }
 
 export function decode(s: string): string {
@@ -180,4 +199,80 @@ export function decode(s: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&#(\d{1,7});/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/&#x([0-9a-f]{1,6});/gi, (_, n) => String.fromCharCode(parseInt(n, 16)));
+}
+
+// ------------------------------------------------------------------ genres (groupes.php)
+
+export const urlGroupes = (source: Source) => `${source.origine}/groupes.php?alpha=0&numpage=0`;
+export type TypeMediaGroupe = 'pictoliste' | 'logo-monochrome' | 'logo-monochrome-svg' | 'logo' | 'logo-svg' | 'background';
+
+export interface GroupeCatalogue {
+  id: number;
+  principal: boolean;
+  /** Genre principal qui précède ce sous-genre dans la liste. */
+  parent: number | null;
+  /** Nom court (code de classement : 0100, 0201…), parfois vide. */
+  code: string;
+  ordre: number;
+  noms: Record<string, string>;
+  /** Jeux recensés pour ce genre dans le catalogue. */
+  jeux_recenses: number | null;
+  /** Médias annoncés par la liste (vrai = présent ; l'adresse exacte se vérifie ensuite). */
+  medias: Partial<Record<TypeMediaGroupe, boolean>>;
+}
+
+/**
+ * Lit la liste des genres (groupes.php) : une ligne par genre, le principal en gras,
+ * ses sous-genres juste après, marqués par icon-children.png. Texte seulement, rien n'est évalué.
+ */
+export function lireGroupes(html: string): GroupeCatalogue[] {
+  const out: GroupeCatalogue[] = [];
+  let parent: number | null = null;
+  for (const bloc of html.split(/<tr\s+class="csstabletr"\s*>/i).slice(1)) {
+    const lien = /<a\s+href="groupe\.php\?groupid=(\d{1,9})"\s*>\s*<b>\s*<font[^>]*>([^<]*)<\/font>/i.exec(bloc);
+    if (!lien) continue;
+    const id = Number(lien[1]);
+    const nom = decode(lien[2] ?? '').trim();
+    if (!id || !nom) continue;
+    const enfant = /icon-children\.png/i.test(bloc.slice(0, lien.index));
+    if (!enfant) parent = id;
+    const apres = bloc.slice(lien.index + lien[0].length);
+    const code = /<td[^>]*>\s*([0-9A-Za-z]{0,8})\s*(?:<br\s*\/?>)?\s*<\/td>/i.exec(apres)?.[1] ?? '';
+    const noms: Record<string, string> = { fr: nom };
+    for (const t of apres.matchAll(/flags\/([a-z]{2})\.png[^>]*>\s*<\/td>\s*<td[^>]*>([^<]*)<\/td>/gi)) {
+      const texte = decode(t[2] ?? '').trim();
+      if (texte && t[1] !== 'fr') noms[t[1]!.toLowerCase()] = texte;
+    }
+    const compte = /recherchegenre=\d+[^>]*>\s*<b>\s*(\d{1,9})\s*<\/b>/i.exec(apres)?.[1];
+    const a = (re: RegExp) => re.test(apres);
+    out.push({
+      id,
+      principal: !enfant,
+      parent: enfant ? parent : null,
+      code,
+      ordre: out.length,
+      noms,
+      jeux_recenses: compte ? Number(compte) : null,
+      medias: {
+        pictoliste: a(new RegExp(`groups/${id}/pictoliste\\.png|media=pictoliste`, 'i')),
+        'logo-monochrome': a(/media=logo-monochrome(?:&|&amp;|")/i) || a(new RegExp(`groups/${id}/logo-monochrome\\.png`, 'i')),
+        'logo-monochrome-svg': a(new RegExp(`groups/${id}/logo-monochrome-svg\\.svg`, 'i')),
+        logo: a(/media=logo(?:&|&amp;|")/i) || a(new RegExp(`groups/${id}/logo\\.png`, 'i')),
+        'logo-svg': a(new RegExp(`groups/${id}/logo-svg\\.svg`, 'i')),
+        background: a(/media=background/i) || a(new RegExp(`groups/${id}/background\\.(?:jpg|png)`, 'i')),
+      },
+    });
+  }
+  return out;
+}
+
+/** Adresse d'un média de genre dont le format est connu. */
+export const urlMediaGroupe = (source: Source, id: number, type: TypeMediaGroupe, format: string) => `${source.medias}/${id}/${type}.${format}`;
+
+/** Adresses directes possibles d'un média de genre, la plus courante d'abord. */
+export function urlsMediaGroupe(source: Source, id: number, type: TypeMediaGroupe): string[] {
+  const base = `${source.medias}/${id}/${type}`;
+  if (type === 'logo-monochrome-svg' || type === 'logo-svg') return [`${base}.svg`];
+  if (type === 'background') return [`${base}.jpg`, `${base}.png`, `${base}.webp`];
+  return [`${base}.png`];
 }

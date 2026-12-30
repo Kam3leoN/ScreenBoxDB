@@ -113,6 +113,8 @@ export async function banc(options: Partial<Config> = {}) {
   }
   return {
     app, pg, bd, bucket, purges, horloge, config, appeler, connecter,
+    /** Libère la base embarquée (environ 200 Mo chacune) : à appeler quand un test en crée une par cas. */
+    fermer: () => pg.close(),
     panne: (e: Error | null) => void (panne = e),
     session: () => ({ cookie, csrf }),
     async lire(chemin: string) {

@@ -13,7 +13,7 @@ npm run build
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | Vitest : `tests/**/*.test.ts` (lecture, admin, sociétés, parseur HTML, garde) |
+| `npm test` | Vitest : `tests/**/*.test.ts` (lecture, admin, sociétés, parseur HTML, garde, genres, migrations retouchées, neutralité du dépôt) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run demo` | Administration locale, jeux inventés, port 5291 |
 | `npm run essai` | Essai en ligne avec un jeu inventé, puis nettoyage — humain |
@@ -29,5 +29,5 @@ Un test non lancé = `NOT RUN`. Un typecheck réussi n’est pas une preuve fonc
 
 - Connexion réelle, cookie `__Host-`, CSRF derrière Vercel.
 - Pare-feu Vercel (`x-vercel-mitigated`).
-- Scrape réel (réseau, quotas, HTML réel).
+- Scrape réel (réseau, quotas, HTML réel), dont `npm run genres`.
 - APK Android, ajout à l’écran d’accueil.

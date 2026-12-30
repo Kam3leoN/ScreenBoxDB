@@ -157,5 +157,6 @@ describe.skipIf(!existsSync(DOSSIER))('systèmes de ScreenBox', () => {
     await c.admin('POST', 'jeux', fiche({ systeme: id }));
     for (const s of [id, 'super-nintendo', 'snes'])
       expect((await c.lire(`/api2/jeuRecherche.php?output=json&systeme=${s}&recherche=pepe`)).corps.response.jeux[0].systeme.id, s).toBe(id);
+    await c.fermer();
   });
 });

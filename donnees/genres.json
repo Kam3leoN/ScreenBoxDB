@@ -1,0 +1,4581 @@
+{
+ "releve": "2026-12-30",
+ "note": "Genres : identifiant, parent, nom court (code de classement), noms traduits, nombre de jeux recensés, formats et tailles des médias. npm run genres -- --source refait ce relevé.",
+ "langues": [
+  "fr",
+  "de",
+  "en",
+  "es",
+  "it",
+  "pt"
+ ],
+ "types": {
+  "pictoliste": "Pictogramme de liste (32×32, PNG)",
+  "logo-monochrome": "Logo monochrome (512×512, PNG)",
+  "logo-monochrome-svg": "Logo monochrome vectoriel (SVG)",
+  "background": "Fond d’écran (1920×1080, JPEG)"
+ },
+ "genres": [
+  {
+   "id": 10,
+   "parent": null,
+   "principal": true,
+   "code": "0100",
+   "ordre": 0,
+   "noms": {
+    "fr": "Action",
+    "de": "Action",
+    "en": "Action",
+    "es": "Acción",
+    "it": "Azione",
+    "pt": "Ação"
+   },
+   "jeux_recenses": 14011,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1005
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 7900
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2943
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 136840
+    }
+   }
+  },
+  {
+   "id": 3566,
+   "parent": 10,
+   "principal": false,
+   "code": "0100",
+   "ordre": 1,
+   "noms": {
+    "fr": "Action / Aventure",
+    "de": "Action / Abenteuer",
+    "en": "Action / Adventure",
+    "es": "Acción / Aventura",
+    "it": "Azione / Avventura",
+    "pt": "Ação / Aventura"
+   },
+   "jeux_recenses": 3252,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18874
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 30471
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 5490
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 165573
+    }
+   }
+  },
+  {
+   "id": 2917,
+   "parent": 10,
+   "principal": false,
+   "code": "0100",
+   "ordre": 2,
+   "noms": {
+    "fr": "Action / Casse briques",
+    "de": "Action / Breakout Spiele",
+    "en": "Action / Breakout games",
+    "es": "Acción / Romper Ladrillos",
+    "it": "Azione / Rompi Mattoncini",
+    "pt": "Ação / Jogos de Breakout"
+   },
+   "jeux_recenses": 847,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18013
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11852
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2770
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 298800
+    }
+   }
+  },
+  {
+   "id": 2909,
+   "parent": 10,
+   "principal": false,
+   "code": "0100",
+   "ordre": 3,
+   "noms": {
+    "fr": "Action / Escalade",
+    "de": "Action / Klettern",
+    "en": "Action / Climbing",
+    "es": "Acción / Escalada",
+    "it": "Azione / Scalata",
+    "pt": "Ação / Escalada"
+   },
+   "jeux_recenses": 70,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18361
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 19560
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1980
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 250344
+    }
+   }
+  },
+  {
+   "id": 2937,
+   "parent": 10,
+   "principal": false,
+   "code": "0100",
+   "ordre": 4,
+   "noms": {
+    "fr": "Action / Labyrinthe",
+    "de": "Action / Labyrinth",
+    "en": "Action / Labyrinth",
+    "es": "Acción / Laberinto",
+    "it": "Azione / Labirinto",
+    "pt": "Ação / Labirinto"
+   },
+   "jeux_recenses": 3805,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18069
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8235
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1793
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 184386
+    }
+   }
+  },
+  {
+   "id": 413,
+   "parent": null,
+   "principal": true,
+   "code": "2000",
+   "ordre": 5,
+   "noms": {
+    "fr": "Adulte",
+    "de": "Erwachsene",
+    "en": "Adults",
+    "es": "Adultos",
+    "it": "Adulti",
+    "pt": "Adulto"
+   },
+   "jeux_recenses": 2264,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1066
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 6519
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2231
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 176918
+    }
+   }
+  },
+  {
+   "id": 13,
+   "parent": null,
+   "principal": true,
+   "code": "0200",
+   "ordre": 6,
+   "noms": {
+    "fr": "Aventure",
+    "de": "Abenteuer",
+    "en": "Adventure",
+    "es": "Aventura",
+    "it": "Avventura",
+    "pt": "Aventura"
+   },
+   "jeux_recenses": 18889,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 908
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 9191
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4852
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 275320
+    }
+   }
+  },
+  {
+   "id": 20678,
+   "parent": 13,
+   "principal": false,
+   "code": "0205",
+   "ordre": 7,
+   "noms": {
+    "fr": "Aventure / 3D Temps Réel",
+    "de": "Abenteuer / 3D-Echtzeit",
+    "en": "Adventure / RealTime 3D",
+    "es": "Aventura / 3D en Tiempo Real",
+    "it": "Avventura / 3d in Tempo Reale",
+    "pt": "Aventura / 3D em Tempo Real"
+   },
+   "jeux_recenses": 355,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18480
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 21393
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4774
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 275546
+    }
+   }
+  },
+  {
+   "id": 20676,
+   "parent": 13,
+   "principal": false,
+   "code": "0204",
+   "ordre": 8,
+   "noms": {
+    "fr": "Aventure / Film Interactif",
+    "de": "Abenteuer / Interaktiver Film",
+    "en": "Adventure / Interactive Movie",
+    "es": "Aventura / Película Interactiva",
+    "it": "Avventura / Film Interattivo",
+    "pt": "Aventura / Filme Interativo"
+   },
+   "jeux_recenses": 98,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18495
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12185
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2450
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 267510
+    }
+   }
+  },
+  {
+   "id": 20672,
+   "parent": 13,
+   "principal": false,
+   "code": "0202",
+   "ordre": 9,
+   "noms": {
+    "fr": "Aventure / Graphique",
+    "de": "Abenteuer / Grafik",
+    "en": "Adventure / Graphic",
+    "es": "Aventura / Gráfica",
+    "it": "Avventura / Grafica",
+    "pt": "Aventura / Gráfica"
+   },
+   "jeux_recenses": 818,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18628
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 22298
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4869
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 142858
+    }
+   }
+  },
+  {
+   "id": 3237,
+   "parent": 13,
+   "principal": false,
+   "code": "0202",
+   "ordre": 10,
+   "noms": {
+    "fr": "Aventure / Point and Click",
+    "de": "Abenteuer / Point und Klick",
+    "en": "Adventure / Point and Click",
+    "es": "Aventura / Point and Click",
+    "it": "Avventura / Punta e Clicca",
+    "pt": "Aventura / Point and Click"
+   },
+   "jeux_recenses": 1032,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18191
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 48800
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2876
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 81427
+    }
+   }
+  },
+  {
+   "id": 20674,
+   "parent": 13,
+   "principal": false,
+   "code": "0203",
+   "ordre": 11,
+   "noms": {
+    "fr": "Aventure / Roman Visuel",
+    "de": "Abenteuer / Visuelle Novelle",
+    "en": "Adventure / Visual Novel",
+    "es": "Aventura / Novela Visual",
+    "it": "Avventura / Romanzo Visivo",
+    "pt": "Aventura / Novela Visual"
+   },
+   "jeux_recenses": 1709,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18167
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 23402
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2792
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 350369
+    }
+   }
+  },
+  {
+   "id": 20680,
+   "parent": 13,
+   "principal": false,
+   "code": "0206",
+   "ordre": 12,
+   "noms": {
+    "fr": "Aventure / Survival Horror",
+    "de": "Abenteuer / Survival-Horror",
+    "en": "Adventure / Survival Horror",
+    "es": "Aventura / Terror de Supervivencia",
+    "it": "Avventura / Survival Horror",
+    "pt": "Aventura / Survival Horror"
+   },
+   "jeux_recenses": 625,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18371
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11708
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1888
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 347879
+    }
+   }
+  },
+  {
+   "id": 20670,
+   "parent": 13,
+   "principal": false,
+   "code": "0201",
+   "ordre": 13,
+   "noms": {
+    "fr": "Aventure / Texte",
+    "de": "Abenteuer / Text",
+    "en": "Adventure / Text",
+    "es": "Aventura / Texto",
+    "it": "Avventura / Testuale",
+    "pt": "Aventura / Texto"
+   },
+   "jeux_recenses": 4060,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 16678
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20727
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4545
+    }
+   }
+  },
+  {
+   "id": 1,
+   "parent": null,
+   "principal": true,
+   "code": "0107",
+   "ordre": 14,
+   "noms": {
+    "fr": "Beat'em All",
+    "de": "Beat'em Up",
+    "en": "Beat'em Up",
+    "es": "Beat'em Up",
+    "it": "Beat'em All",
+    "pt": "Briga de rua"
+   },
+   "jeux_recenses": 2356,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1126
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 9003
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2918
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 161306
+    }
+   }
+  },
+  {
+   "id": 320,
+   "parent": null,
+   "principal": true,
+   "code": "0E00",
+   "ordre": 15,
+   "noms": {
+    "fr": "Casino",
+    "de": "Casino",
+    "en": "Casino",
+    "es": "Casino",
+    "it": "Casinò",
+    "pt": "Cassino"
+   },
+   "jeux_recenses": 4743,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1057
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8425
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3067
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 377758
+    }
+   }
+  },
+  {
+   "id": 2872,
+   "parent": 320,
+   "principal": false,
+   "code": "0E00",
+   "ordre": 16,
+   "noms": {
+    "fr": "Casino / Cartes",
+    "de": "Casino / Karten",
+    "en": "Casino / Cards",
+    "es": "Casino / Cartas",
+    "it": "Casinò / Carte",
+    "pt": "Cassino / Cartas"
+   },
+   "jeux_recenses": 680,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18633
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 70063
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 5134
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 184177
+    }
+   }
+  },
+  {
+   "id": 2950,
+   "parent": 320,
+   "principal": false,
+   "code": "0E00",
+   "ordre": 17,
+   "noms": {
+    "fr": "Casino / Course",
+    "de": "Casino / Rennen",
+    "en": "Casino / Race",
+    "es": "Casino / Carreras",
+    "it": "Casinò / Corse",
+    "pt": "Cassino / Corrida"
+   },
+   "jeux_recenses": 19,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 752
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 24186
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3807
+    }
+   }
+  },
+  {
+   "id": 2932,
+   "parent": 320,
+   "principal": false,
+   "code": "0E00",
+   "ordre": 18,
+   "noms": {
+    "fr": "Casino / Loterie",
+    "de": "Casino / Lotterie",
+    "en": "Casino / Lottery",
+    "es": "Casino / Lotería",
+    "it": "Casinò / Lotteria",
+    "pt": "Cassino / Loteria"
+   },
+   "jeux_recenses": 23,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18844
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 24949
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3153
+    }
+   }
+  },
+  {
+   "id": 2860,
+   "parent": 320,
+   "principal": false,
+   "code": "0E00",
+   "ordre": 19,
+   "noms": {
+    "fr": "Casino / Machine a sous",
+    "de": "Casino / Slot Machine",
+    "en": "Casino / Slot machine",
+    "es": "Casino / Tragaperras",
+    "it": "Casinò / Slot Machine",
+    "pt": "Cassino / Caça-níqueis"
+   },
+   "jeux_recenses": 3124,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18153
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8774
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1768
+    }
+   }
+  },
+  {
+   "id": 2944,
+   "parent": 320,
+   "principal": false,
+   "code": "0E00",
+   "ordre": 20,
+   "noms": {
+    "fr": "Casino / Roulette",
+    "de": "Casino / Roulette",
+    "en": "Casino / Roulette",
+    "es": "Casino / Ruleta",
+    "it": "Casinò / Roulette",
+    "pt": "Cassino / Roleta"
+   },
+   "jeux_recenses": 49,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 19169
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 24547
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3291
+    }
+   }
+  },
+  {
+   "id": 171,
+   "parent": null,
+   "principal": true,
+   "code": "0900",
+   "ordre": 21,
+   "noms": {
+    "fr": "Casual Game",
+    "de": "Gelegenheitsspiel",
+    "en": "Casual Game",
+    "es": "Juego Casual",
+    "it": "Casual Game",
+    "pt": "Jogo casual"
+   },
+   "jeux_recenses": 1561,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 865
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 9521
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2330
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 311691
+    }
+   }
+  },
+  {
+   "id": 2648,
+   "parent": null,
+   "principal": true,
+   "code": "0403",
+   "ordre": 22,
+   "noms": {
+    "fr": "Chasse et Peche",
+    "de": "Jagen und Angeln",
+    "en": "Hunting and Fishing",
+    "es": "Caza y Pesca",
+    "it": "Caccia e Pesca",
+    "pt": "Caça e Pesca"
+   },
+   "jeux_recenses": 547,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1023
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 13725
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3787
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 153095
+    }
+   }
+  },
+  {
+   "id": 3192,
+   "parent": 2648,
+   "principal": false,
+   "code": "0403",
+   "ordre": 23,
+   "noms": {
+    "fr": "Chasse",
+    "de": "Jagen",
+    "en": "Hunting",
+    "es": "Caza",
+    "it": "Caccia",
+    "pt": "Caça"
+   },
+   "jeux_recenses": 189,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18638
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 21146
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3890
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 151207
+    }
+   }
+  },
+  {
+   "id": 2895,
+   "parent": 2648,
+   "principal": false,
+   "code": "0403",
+   "ordre": 24,
+   "noms": {
+    "fr": "Peche",
+    "de": "Angeln",
+    "en": "Fishing",
+    "es": "Pesca",
+    "it": "Pesca",
+    "pt": "Pesca"
+   },
+   "jeux_recenses": 334,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18452
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17636
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2403
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 175569
+    }
+   }
+  },
+  {
+   "id": 14,
+   "parent": null,
+   "principal": true,
+   "code": "0106",
+   "ordre": 25,
+   "noms": {
+    "fr": "Combat",
+    "de": "Kampf",
+    "en": "Fighting",
+    "es": "Lucha",
+    "it": "Combattimento",
+    "pt": "Luta"
+   },
+   "jeux_recenses": 4128,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 909
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 7576
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2504
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 375491
+    }
+   }
+  },
+  {
+   "id": 2874,
+   "parent": 14,
+   "principal": false,
+   "code": "0106",
+   "ordre": 26,
+   "noms": {
+    "fr": "Combat / 2.5D",
+    "de": "Kampf / 2.5D",
+    "en": "Fighting / 2.5D",
+    "es": "Lucha / 2.5D",
+    "it": "Combattimento 2,5D",
+    "pt": "Luta / 2.5D"
+   },
+   "jeux_recenses": 158,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1068
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20470
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 9245
+    }
+   }
+  },
+  {
+   "id": 2914,
+   "parent": 14,
+   "principal": false,
+   "code": "0106",
+   "ordre": 27,
+   "noms": {
+    "fr": "Combat / 2D",
+    "de": "Kampf / 2D",
+    "en": "Fighting / 2D",
+    "es": "Lucha / 2D",
+    "it": "Combattimento / 2D",
+    "pt": "Luta / 2D"
+   },
+   "jeux_recenses": 409,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18751
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 19150
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3351
+    }
+   }
+  },
+  {
+   "id": 2920,
+   "parent": 14,
+   "principal": false,
+   "code": "0106",
+   "ordre": 28,
+   "noms": {
+    "fr": "Combat / 3D",
+    "de": "Kampf / 3D",
+    "en": "Fighting / 3D",
+    "es": "Lucha / 3D",
+    "it": "Combattimento / 3D",
+    "pt": "Luta / 3D"
+   },
+   "jeux_recenses": 183,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18755
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 19518
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3509
+    }
+   }
+  },
+  {
+   "id": 2885,
+   "parent": 14,
+   "principal": false,
+   "code": "0106",
+   "ordre": 29,
+   "noms": {
+    "fr": "Combat / Versus",
+    "de": "Kampf / Versus",
+    "en": "Fighting / Versus",
+    "es": "Lucha / Versus",
+    "it": "Combattimento / A scontro",
+    "pt": "Luta / Versus"
+   },
+   "jeux_recenses": 1098,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18751
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20330
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3414
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 466838
+    }
+   }
+  },
+  {
+   "id": 2957,
+   "parent": 14,
+   "principal": false,
+   "code": "0106",
+   "ordre": 30,
+   "noms": {
+    "fr": "Combat / Versus Co-op",
+    "de": "Kampf / Vs Ko-Op",
+    "en": "Fighting / Vs Co-op",
+    "es": "Lucha / Vs Co-op",
+    "it": "Combattimento / Vs Co-op",
+    "pt": "Luta / Vs Co-op"
+   },
+   "jeux_recenses": 18,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1116
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 23299
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4785
+    }
+   }
+  },
+  {
+   "id": 2922,
+   "parent": 14,
+   "principal": false,
+   "code": "0106",
+   "ordre": 31,
+   "noms": {
+    "fr": "Combat / Vertical",
+    "de": "Kampf / Vertikal",
+    "en": "Fighting / Vertical",
+    "es": "Combate / Vertical",
+    "it": "Combattimento / Verticale",
+    "pt": "Luta / Vertical"
+   },
+   "jeux_recenses": 10,
+   "medias": {}
+  },
+  {
+   "id": 34,
+   "parent": null,
+   "principal": true,
+   "code": "0F00",
+   "ordre": 32,
+   "noms": {
+    "fr": "Compilation",
+    "de": "Sammlung",
+    "en": "Compilation",
+    "es": "Compilación",
+    "it": "Compilation",
+    "pt": "Compilação"
+   },
+   "jeux_recenses": 2579,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 990
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 4794
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2460
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 308462
+    }
+   }
+  },
+  {
+   "id": 28,
+   "parent": null,
+   "principal": true,
+   "code": "0601",
+   "ordre": 33,
+   "noms": {
+    "fr": "Course, Conduite",
+    "de": "Rennen, Fahren",
+    "en": "Racing, Driving",
+    "es": "Carreras, Conducción",
+    "it": "Corsa, Guida",
+    "pt": "Corrida, Pilotagem"
+   },
+   "jeux_recenses": 6804,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 817
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 5242
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2117
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 365892
+    }
+   }
+  },
+  {
+   "id": 2973,
+   "parent": 28,
+   "principal": false,
+   "code": "0601",
+   "ordre": 34,
+   "noms": {
+    "fr": "Course de Moto vue 1er pers.",
+    "de": "Motorradrennen 1. Pers.",
+    "en": "Motorcycle race FPV",
+    "es": "Motos 1ª persona",
+    "it": "Corsa di Moto in 1a Persona",
+    "pt": "Corrida de moto em 1ª pessoa"
+   },
+   "jeux_recenses": 8,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18616
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20701
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3472
+    }
+   }
+  },
+  {
+   "id": 2871,
+   "parent": 28,
+   "principal": false,
+   "code": "0601",
+   "ordre": 35,
+   "noms": {
+    "fr": "Course de Moto vue 3eme pers.",
+    "de": "Motorradrennen, 3. Pers.",
+    "en": "Motorcycle race TPV",
+    "es": "Motos 3ª persona",
+    "it": "Corsa di Moto in 3a Persona",
+    "pt": "Corrida de moto em 3ª pessoa"
+   },
+   "jeux_recenses": 118,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18635
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20457
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3450
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 266787
+    }
+   }
+  },
+  {
+   "id": 2884,
+   "parent": 28,
+   "principal": false,
+   "code": "0601",
+   "ordre": 36,
+   "noms": {
+    "fr": "Course vue 1ere pers.",
+    "de": "Rennen 1. Pers.",
+    "en": "Racing FPV",
+    "es": "Carreras 1ª persona",
+    "it": "Corsa in 1a Persona",
+    "pt": "Corrida em 1ª pessoa"
+   },
+   "jeux_recenses": 99,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18728
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17917
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2965
+    }
+   }
+  },
+  {
+   "id": 2888,
+   "parent": 28,
+   "principal": false,
+   "code": "0601",
+   "ordre": 37,
+   "noms": {
+    "fr": "Course vue 3eme pers.",
+    "de": "Rennen 3. Pers.",
+    "en": "Racing TPV",
+    "es": "Carreras 3ª persona",
+    "it": "Corsa in 3a Persona",
+    "pt": "Corrida em 3ª pessoa"
+   },
+   "jeux_recenses": 343,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18723
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17865
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2943
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 407076
+    }
+   }
+  },
+  {
+   "id": 2893,
+   "parent": 28,
+   "principal": false,
+   "code": "0404",
+   "ordre": 38,
+   "noms": {
+    "fr": "Course, Conduite / Avion",
+    "de": "Rennen, Fahren / Flugzeug",
+    "en": "Racing, Driving / Plane",
+    "es": "Carreras, Conducción / Avión",
+    "it": "Corsa, Guida / Aereo",
+    "pt": "Corrida, Pilotagem / Avião"
+   },
+   "jeux_recenses": 70,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18040
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 34021
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1909
+    }
+   }
+  },
+  {
+   "id": 2911,
+   "parent": 28,
+   "principal": false,
+   "code": "0404",
+   "ordre": 39,
+   "noms": {
+    "fr": "Course, Conduite / Bateau",
+    "de": "Rennen, Fahren / Boot",
+    "en": "Racing, Driving / Boat",
+    "es": "Carreras, Conducción / Bote",
+    "it": "Corsa, Guida / Barca",
+    "pt": "Corrida, Pilotagem / Bote"
+   },
+   "jeux_recenses": 55,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18360
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16672
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2437
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 255341
+    }
+   }
+  },
+  {
+   "id": 2924,
+   "parent": 28,
+   "principal": false,
+   "code": "0601",
+   "ordre": 40,
+   "noms": {
+    "fr": "Course, Conduite / Course",
+    "de": "Rennen, Fahren / Rennen",
+    "en": "Racing, Driving / Racing",
+    "es": "Carreras, Conducción / Carreras",
+    "it": "Corsa, Guida / Corsa",
+    "pt": "Corrida, Pilotagem / Corrida"
+   },
+   "jeux_recenses": 181,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 817
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 5242
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2119
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 252998
+    }
+   }
+  },
+  {
+   "id": 2953,
+   "parent": 28,
+   "principal": false,
+   "code": "0404",
+   "ordre": 41,
+   "noms": {
+    "fr": "Course, Conduite / Deltaplane",
+    "de": "Rennen, Fahren / Hang Glider",
+    "en": "Racing, Driving / Hang Gliding",
+    "es": "Carreras, Conducción / Ala delta",
+    "it": "Corsa, Guida / Deltaplano",
+    "pt": "Corrida, Pilotagem / Asa-Delta"
+   },
+   "jeux_recenses": 3,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18280
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 14159
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3245
+    }
+   }
+  },
+  {
+   "id": 2943,
+   "parent": 28,
+   "principal": false,
+   "code": "0404",
+   "ordre": 42,
+   "noms": {
+    "fr": "Course, Conduite / Moto",
+    "de": "Rennen, Fahren / Motorrad",
+    "en": "Racing, Driving / Motorcycle",
+    "es": "Carreras, Conducción / Motos",
+    "it": "Corsa, Guida / Moto",
+    "pt": "Corrida, Pilotagem / Moto"
+   },
+   "jeux_recenses": 308,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18324
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18185
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2624
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 107519
+    }
+   }
+  },
+  {
+   "id": 2974,
+   "parent": null,
+   "principal": true,
+   "code": "1000",
+   "ordre": 43,
+   "noms": {
+    "fr": "Demo",
+    "de": "Demo",
+    "en": "Demo",
+    "es": "Demo",
+    "it": "Demo",
+    "pt": "Demo"
+   },
+   "jeux_recenses": 248,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 19187
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 22766
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4288
+    }
+   }
+  },
+  {
+   "id": 39,
+   "parent": null,
+   "principal": true,
+   "code": "0000",
+   "ordre": 44,
+   "noms": {
+    "fr": "Divers",
+    "de": "Verschiedene",
+    "en": "Various",
+    "es": "Varios",
+    "it": "Varie",
+    "pt": "Variados"
+   },
+   "jeux_recenses": 5586,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 967
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 6671
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3530
+    }
+   }
+  },
+  {
+   "id": 2890,
+   "parent": 39,
+   "principal": false,
+   "code": "0000",
+   "ordre": 45,
+   "noms": {
+    "fr": "Divers / Electro-mecanique",
+    "de": "Verschiedene / Elektromechanisch",
+    "en": "Various / Electro- Mechanical",
+    "es": "Varios / Electromecánico",
+    "it": "Varie / Elettromeccanico",
+    "pt": "Variados / Eletromecânico"
+   },
+   "jeux_recenses": 2921,
+   "medias": {}
+  },
+  {
+   "id": 2879,
+   "parent": 39,
+   "principal": false,
+   "code": "0000",
+   "ordre": 46,
+   "noms": {
+    "fr": "Divers / Print Club",
+    "de": "Verschiedene / Print Club",
+    "en": "Various / Print Club",
+    "es": "Varios / Print Club",
+    "it": "Varie / Giochi di Stampa",
+    "pt": "Variados / Print Club"
+   },
+   "jeux_recenses": 16,
+   "medias": {}
+  },
+  {
+   "id": 2855,
+   "parent": 39,
+   "principal": false,
+   "code": "0000",
+   "ordre": 47,
+   "noms": {
+    "fr": "Divers / Système",
+    "de": "Verschiedene / System",
+    "en": "Various / System",
+    "es": "Varios / Sistema",
+    "it": "Varie / Sistema",
+    "pt": "Variados / Sistema"
+   },
+   "jeux_recenses": 94,
+   "medias": {}
+  },
+  {
+   "id": 2904,
+   "parent": 39,
+   "principal": false,
+   "code": "0000",
+   "ordre": 48,
+   "noms": {
+    "fr": "Divers / Utilitaires",
+    "de": "Verschiedene / Dienstprogramme",
+    "en": "Various / Utilities",
+    "es": "Varios / Utilidades",
+    "it": "Varie / Utilità",
+    "pt": "Variados / Utilitários"
+   },
+   "jeux_recenses": 190,
+   "medias": {}
+  },
+  {
+   "id": 31,
+   "parent": null,
+   "principal": true,
+   "code": "0700",
+   "ordre": 49,
+   "noms": {
+    "fr": "Flipper",
+    "de": "Flipper",
+    "en": "Pinball",
+    "es": "Pinball",
+    "it": "Flipper",
+    "pt": "Pinball"
+   },
+   "jeux_recenses": 3522,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 773
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 6061
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1942
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 220195
+    }
+   }
+  },
+  {
+   "id": 42,
+   "parent": null,
+   "principal": true,
+   "code": "0A00",
+   "ordre": 50,
+   "noms": {
+    "fr": "Jeu de cartes",
+    "de": "Kartenspiele",
+    "en": "Playing cards",
+    "es": "Juego de cartas",
+    "it": "Gioco di carte",
+    "pt": "Jogo de cartas"
+   },
+   "jeux_recenses": 863,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1038
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 7697
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2653
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 263416
+    }
+   }
+  },
+  {
+   "id": 8,
+   "parent": null,
+   "principal": true,
+   "code": "0300",
+   "ordre": 51,
+   "noms": {
+    "fr": "Jeu de rôles",
+    "de": "Rollenspiele",
+    "en": "Role Playing Game",
+    "es": "Juego de Rol",
+    "it": "Gioco di Ruolo",
+    "pt": "Jogos de RPG"
+   },
+   "jeux_recenses": 8845,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 997
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11154
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2418
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 353085
+    }
+   }
+  },
+  {
+   "id": 20688,
+   "parent": 8,
+   "principal": false,
+   "code": "0301",
+   "ordre": 52,
+   "noms": {
+    "fr": "Action RPG",
+    "de": "Action-RPG",
+    "en": "Action RPG",
+    "es": "RPG de Acción",
+    "it": "RPG di Azione",
+    "pt": "RPG de Ação"
+   },
+   "jeux_recenses": 961,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18710
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16053
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2267
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 236781
+    }
+   }
+  },
+  {
+   "id": 20692,
+   "parent": 8,
+   "principal": false,
+   "code": "0303",
+   "ordre": 53,
+   "noms": {
+    "fr": "Dungeon RPG",
+    "de": "Kerker-RPG",
+    "en": "Dungeon Crawler RPG",
+    "es": "RPG de Mazmorras",
+    "it": "RPG di Dungeon",
+    "pt": "RPG Medieval"
+   },
+   "jeux_recenses": 264,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18610
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20717
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4458
+    }
+   }
+  },
+  {
+   "id": 20696,
+   "parent": 8,
+   "principal": false,
+   "code": "0305",
+   "ordre": 54,
+   "noms": {
+    "fr": "Jeu de Rôle Japonais",
+    "de": "Japanisches Rollenspiel",
+    "en": "Japanese RPG",
+    "es": "RPG Japonés",
+    "it": "Gioco di Ruolo Giapponese",
+    "pt": "RPG Japonês"
+   },
+   "jeux_recenses": 414,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18403
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8698
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2191
+    }
+   }
+  },
+  {
+   "id": 20694,
+   "parent": 8,
+   "principal": false,
+   "code": "0304",
+   "ordre": 55,
+   "noms": {
+    "fr": "Jeu de Rôle Tactique",
+    "de": "Taktisches Rollenspiel",
+    "en": "Tactical RPG",
+    "es": "RPG Táctico",
+    "it": "Gioco di Ruolo Tattico",
+    "pt": "RPG Táctico"
+   },
+   "jeux_recenses": 337,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18792
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 70977
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4112
+    }
+   }
+  },
+  {
+   "id": 20698,
+   "parent": 8,
+   "principal": false,
+   "code": "0305",
+   "ordre": 56,
+   "noms": {
+    "fr": "Jeu de rôles en équipe",
+    "de": "Team-Rollenspiele",
+    "en": "Party-Based RPG",
+    "es": "RPG por Equipos",
+    "it": "Gioco di Ruolo in Squadra",
+    "pt": "RPG em Equipe"
+   },
+   "jeux_recenses": 6,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 19024
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 24371
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 7920
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 128221
+    }
+   }
+  },
+  {
+   "id": 20690,
+   "parent": 8,
+   "principal": false,
+   "code": "0302",
+   "ordre": 57,
+   "noms": {
+    "fr": "MMORPG",
+    "de": "MMORPG",
+    "en": "MMORPG",
+    "es": "MMORPG",
+    "it": "MMORPG",
+    "pt": "MMORPG"
+   },
+   "jeux_recenses": 85,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 19269
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 26910
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 8391
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 159048
+    }
+   }
+  },
+  {
+   "id": 33,
+   "parent": null,
+   "principal": true,
+   "code": "0800",
+   "ordre": 58,
+   "noms": {
+    "fr": "Jeu de societe / plateau",
+    "de": "Brettspiele",
+    "en": "Board game",
+    "es": "Juego de mesa",
+    "it": "Gioco di società / da tavolo",
+    "pt": "Jogo de tabuleiro"
+   },
+   "jeux_recenses": 2155,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 660
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 2561
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1426
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 154113
+    }
+   }
+  },
+  {
+   "id": 2647,
+   "parent": null,
+   "principal": true,
+   "code": "0800",
+   "ordre": 59,
+   "noms": {
+    "fr": "Jeu de societe asiatique",
+    "de": "Asiatische Brettspiele",
+    "en": "Asiatic board game",
+    "es": "Juego de mesa asiático",
+    "it": "Gioco di società asiatico",
+    "pt": "Jogo de tabuleiro Asiático"
+   },
+   "jeux_recenses": 1879,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1159
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17363
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 6238
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 246573
+    }
+   }
+  },
+  {
+   "id": 2958,
+   "parent": 2647,
+   "principal": false,
+   "code": "0800",
+   "ordre": 60,
+   "noms": {
+    "fr": "Go",
+    "de": "Go",
+    "en": "Go",
+    "es": "Go",
+    "it": "Go",
+    "pt": "Go"
+   },
+   "jeux_recenses": 102,
+   "medias": {}
+  },
+  {
+   "id": 2882,
+   "parent": 2647,
+   "principal": false,
+   "code": "0800",
+   "ordre": 61,
+   "noms": {
+    "fr": "Hanafuda",
+    "de": "Hanafuda",
+    "en": "Hanafuda",
+    "es": "Hanafuda",
+    "it": "Hanafuda",
+    "pt": "Hanafuda"
+   },
+   "jeux_recenses": 96,
+   "medias": {}
+  },
+  {
+   "id": 2869,
+   "parent": 2647,
+   "principal": false,
+   "code": "0800",
+   "ordre": 62,
+   "noms": {
+    "fr": "Mahjong",
+    "de": "Mahjong",
+    "en": "Mahjong",
+    "es": "Mahjong",
+    "it": "Mahjong",
+    "pt": "Mahjong"
+   },
+   "jeux_recenses": 1171,
+   "medias": {
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 24886
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 43175
+    }
+   }
+  },
+  {
+   "id": 2949,
+   "parent": 2647,
+   "principal": false,
+   "code": "0800",
+   "ordre": 63,
+   "noms": {
+    "fr": "Othello",
+    "de": "Othello",
+    "en": "Othello",
+    "es": "Reversi",
+    "it": "Othello",
+    "pt": "Othello"
+   },
+   "jeux_recenses": 124,
+   "medias": {}
+  },
+  {
+   "id": 2956,
+   "parent": 2647,
+   "principal": false,
+   "code": "0800",
+   "ordre": 64,
+   "noms": {
+    "fr": "Renju",
+    "de": "Renju",
+    "en": "Renju",
+    "es": "Renju",
+    "it": "Renju",
+    "pt": "Renju"
+   },
+   "jeux_recenses": 19,
+   "medias": {}
+  },
+  {
+   "id": 2961,
+   "parent": 2647,
+   "principal": false,
+   "code": "0800",
+   "ordre": 65,
+   "noms": {
+    "fr": "Shougi",
+    "de": "Shougi",
+    "en": "Shougi",
+    "es": "Shougi",
+    "it": "Shougi",
+    "pt": "Shougi"
+   },
+   "jeux_recenses": 238,
+   "medias": {}
+  },
+  {
+   "id": 30,
+   "parent": null,
+   "principal": true,
+   "code": "1100",
+   "ordre": 66,
+   "noms": {
+    "fr": "Ludo-Educatif",
+    "de": "Lernspiel",
+    "en": "Educational",
+    "es": "Educacional",
+    "it": "Educativo",
+    "pt": "Educacional"
+   },
+   "jeux_recenses": 3505,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 843
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 6893
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2464
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 319073
+    }
+   }
+  },
+  {
+   "id": 425,
+   "parent": null,
+   "principal": true,
+   "code": "010A",
+   "ordre": 67,
+   "noms": {
+    "fr": "Musique et Danse",
+    "de": "Musik und Tanz",
+    "en": "Music and Dancing",
+    "es": "Música y Baile",
+    "it": "Musica e Danza",
+    "pt": "Música e dança"
+   },
+   "jeux_recenses": 1798,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 693
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 3385
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1131
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 193456
+    }
+   }
+  },
+  {
+   "id": 28585,
+   "parent": 425,
+   "principal": false,
+   "code": "010A",
+   "ordre": 68,
+   "noms": {
+    "fr": "Chant",
+    "de": "Singen",
+    "en": "Singing",
+    "es": "Cantando",
+    "it": "Canto",
+    "pt": "Cantoria"
+   },
+   "jeux_recenses": 278,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4478
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 14347
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1753
+    }
+   }
+  },
+  {
+   "id": 28582,
+   "parent": 425,
+   "principal": false,
+   "code": "010A",
+   "ordre": 69,
+   "noms": {
+    "fr": "Danse",
+    "de": "Tanz",
+    "en": "Dancing",
+    "es": "Baile",
+    "it": "Danza",
+    "pt": "dança"
+   },
+   "jeux_recenses": 300,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4887
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 23493
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2864
+    }
+   }
+  },
+  {
+   "id": 28579,
+   "parent": 425,
+   "principal": false,
+   "code": "010A",
+   "ordre": 70,
+   "noms": {
+    "fr": "Musique",
+    "de": "Musik",
+    "en": "Music",
+    "es": "Música",
+    "it": "Musica",
+    "pt": "Música"
+   },
+   "jeux_recenses": 110,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4290
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12922
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2500
+    }
+   }
+  },
+  {
+   "id": 2925,
+   "parent": 425,
+   "principal": false,
+   "code": "010A",
+   "ordre": 71,
+   "noms": {
+    "fr": "Rythme",
+    "de": "Rythmus",
+    "en": "Rhythm",
+    "es": "Ritmo",
+    "it": "Ritmico",
+    "pt": "Rítmico"
+   },
+   "jeux_recenses": 444,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18557
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16551
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2194
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 121757
+    }
+   }
+  },
+  {
+   "id": 323,
+   "parent": null,
+   "principal": true,
+   "code": "0000",
+   "ordre": 72,
+   "noms": {
+    "fr": "N/A",
+    "de": "N/A",
+    "en": "N/A",
+    "es": "N/D",
+    "it": "N/D",
+    "pt": "N/A"
+   },
+   "jeux_recenses": 2,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 795
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 5040
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1592
+    }
+   }
+  },
+  {
+   "id": 7,
+   "parent": null,
+   "principal": true,
+   "code": "0101",
+   "ordre": 73,
+   "noms": {
+    "fr": "Plateforme",
+    "de": "Plattform",
+    "en": "Platform",
+    "es": "Plataformas",
+    "it": "Piattaforma",
+    "pt": "Plataforma"
+   },
+   "jeux_recenses": 13842,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 855
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 9142
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4755
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 161158
+    }
+   }
+  },
+  {
+   "id": 2896,
+   "parent": 7,
+   "principal": false,
+   "code": "0102",
+   "ordre": 74,
+   "noms": {
+    "fr": "Plateforme / Fighter Scrolling",
+    "de": "Plattform / Kampf Scrolling",
+    "en": "Platform / Fighter Scrolling",
+    "es": "Plataformas / Luchador con desplazamiento",
+    "it": "Piattaforma / Combattimento a Scorrimento",
+    "pt": "Plataforma / Combate com rolagem"
+   },
+   "jeux_recenses": 548,
+   "medias": {}
+  },
+  {
+   "id": 2915,
+   "parent": 7,
+   "principal": false,
+   "code": "0101",
+   "ordre": 75,
+   "noms": {
+    "fr": "Plateforme / Run & Jump",
+    "de": "Plattform / Jump 'n' Run",
+    "en": "Platform / Run & Jump",
+    "es": "Plataformas / Corre y Salta",
+    "it": "Piattaforma / Corri e Salta",
+    "pt": "Plataforma / Corre e Pula"
+   },
+   "jeux_recenses": 1023,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18099
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16080
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1957
+    }
+   }
+  },
+  {
+   "id": 2897,
+   "parent": 7,
+   "principal": false,
+   "code": "0101",
+   "ordre": 76,
+   "noms": {
+    "fr": "Plateforme / Run & Jump Scrolling",
+    "de": "Plattform / Jump 'n' Run Scrolling",
+    "en": "Platform / Run & Jump Scrolling",
+    "es": "Plataformas / Corre y Salta con desplazamiento",
+    "it": "Piattaforma / Corri e Salta a Scorrimento",
+    "pt": "Plataforma / Corre e Pula com rolagem"
+   },
+   "jeux_recenses": 542,
+   "medias": {}
+  },
+  {
+   "id": 2887,
+   "parent": 7,
+   "principal": false,
+   "code": "0102",
+   "ordre": 77,
+   "noms": {
+    "fr": "Plateforme / Shooter Scrolling",
+    "de": "Plattform / Shooter Scrolling",
+    "en": "Platform / Shooter Scrolling",
+    "es": "Plataformas / Tirador con desplazamiento",
+    "it": "Piattaforma / Sparatutto a Scorrimento",
+    "pt": "Plataforma / Tiro com rolagem"
+   },
+   "jeux_recenses": 850,
+   "medias": {}
+  },
+  {
+   "id": 26,
+   "parent": null,
+   "principal": true,
+   "code": "0B00",
+   "ordre": 78,
+   "noms": {
+    "fr": "Puzzle-Game",
+    "de": "Puzzle",
+    "en": "Puzzle",
+    "es": "Puzzle",
+    "it": "Puzzle",
+    "pt": "Quebra-cabeças"
+   },
+   "jeux_recenses": 9296,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 828
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 4560
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2101
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 306716
+    }
+   }
+  },
+  {
+   "id": 2864,
+   "parent": 26,
+   "principal": false,
+   "code": "0B00",
+   "ordre": 79,
+   "noms": {
+    "fr": "Puzzle-Game / Egaler",
+    "de": "Puzzle / Partie",
+    "en": "Puzzle / Equalize",
+    "es": "Puzzle / Igualar",
+    "it": "Puzzle / Match",
+    "pt": "Quebra-cabeças / Igualar"
+   },
+   "jeux_recenses": 106,
+   "medias": {
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 9577
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2036
+    }
+   }
+  },
+  {
+   "id": 2891,
+   "parent": 26,
+   "principal": false,
+   "code": "0B00",
+   "ordre": 80,
+   "noms": {
+    "fr": "Puzzle-Game / Glisser",
+    "de": "Puzzle / Gleiten",
+    "en": "Puzzle / Glide",
+    "es": "Puzzle / Deslizar",
+    "it": "Puzzle / A diapositiva",
+    "pt": "Quebra-cabeças / Rolar"
+   },
+   "jeux_recenses": 121,
+   "medias": {}
+  },
+  {
+   "id": 2923,
+   "parent": 26,
+   "principal": false,
+   "code": "0B00",
+   "ordre": 81,
+   "noms": {
+    "fr": "Puzzle-Game / Lancer",
+    "de": "Puzzle / Werfen",
+    "en": "Puzzle / Throw",
+    "es": "Puzzle / Lanzar",
+    "it": "Puzzle / A lancio",
+    "pt": "Quebra-cabeças / Lançar"
+   },
+   "jeux_recenses": 171,
+   "medias": {
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16510
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 19025
+    }
+   }
+  },
+  {
+   "id": 2912,
+   "parent": 26,
+   "principal": false,
+   "code": "0B00",
+   "ordre": 82,
+   "noms": {
+    "fr": "Puzzle-Game / Tomber",
+    "de": "Puzzle / Fallen",
+    "en": "Puzzle / Fall",
+    "es": "Puzzle / Caída",
+    "it": "Puzzle / A caduta",
+    "pt": "Quebra-cabeças / Queda"
+   },
+   "jeux_recenses": 760,
+   "medias": {
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8824
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 38156
+    }
+   }
+  },
+  {
+   "id": 2649,
+   "parent": null,
+   "principal": true,
+   "code": "0D00",
+   "ordre": 83,
+   "noms": {
+    "fr": "Quiz",
+    "de": "Quiz",
+    "en": "Quiz",
+    "es": "Quiz",
+    "it": "Quiz",
+    "pt": "Quiz"
+   },
+   "jeux_recenses": 1169,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 803
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 7268
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1794
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 120944
+    }
+   }
+  },
+  {
+   "id": 2954,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 84,
+   "noms": {
+    "fr": "Quiz / Allemand",
+    "de": "Quiz / Deutsch",
+    "en": "Quiz / German",
+    "es": "Quiz / Alemán",
+    "it": "Quiz / Tedesco",
+    "pt": "Quiz / Alemão"
+   },
+   "jeux_recenses": 49,
+   "medias": {}
+  },
+  {
+   "id": 2931,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 85,
+   "noms": {
+    "fr": "Quiz / Anglais",
+    "de": "Quiz / Englisch",
+    "en": "Quiz / English",
+    "es": "Quiz / Inglés",
+    "it": "Quiz / Inglese",
+    "pt": "Quiz / Inglês"
+   },
+   "jeux_recenses": 236,
+   "medias": {}
+  },
+  {
+   "id": 2951,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 86,
+   "noms": {
+    "fr": "Quiz / Coréen",
+    "de": "Quiz / Koreanisch",
+    "en": "Quiz / Korean",
+    "es": "Quiz / Coreano",
+    "it": "Quiz / Coreano",
+    "pt": "Quiz / Coreano"
+   },
+   "jeux_recenses": 6,
+   "medias": {}
+  },
+  {
+   "id": 2962,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 87,
+   "noms": {
+    "fr": "Quiz / Espagnol",
+    "de": "Quiz / Spanisch",
+    "en": "Quiz / Spanish",
+    "es": "Quiz / Español",
+    "it": "Quiz / Spagnolo",
+    "pt": "Quiz / Espanhol"
+   },
+   "jeux_recenses": 7,
+   "medias": {}
+  },
+  {
+   "id": 2969,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 88,
+   "noms": {
+    "fr": "Quiz / Français",
+    "de": "Quiz / Französisches",
+    "en": "Quiz / French",
+    "es": "Quiz / Francés",
+    "it": "Quiz / Francese",
+    "pt": "Quiz / Francês"
+   },
+   "jeux_recenses": 13,
+   "medias": {}
+  },
+  {
+   "id": 2952,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 89,
+   "noms": {
+    "fr": "Quiz / Italien",
+    "de": "Quiz / Italienisch",
+    "en": "Quiz / Italian",
+    "es": "Quiz / Italiano",
+    "it": "Quiz / Italiano",
+    "pt": "Quiz / Italiano"
+   },
+   "jeux_recenses": 7,
+   "medias": {}
+  },
+  {
+   "id": 2894,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 90,
+   "noms": {
+    "fr": "Quiz / Japonais",
+    "de": "Quiz / Japanisch",
+    "en": "Quiz / Japanese",
+    "es": "Quiz / Japonés",
+    "it": "Quiz / Giapponese",
+    "pt": "Quiz / Japonês"
+   },
+   "jeux_recenses": 204,
+   "medias": {}
+  },
+  {
+   "id": 2964,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 91,
+   "noms": {
+    "fr": "Quiz / Musical Anglais",
+    "de": "Quiz / Englische Musik",
+    "en": "Quiz / Music English",
+    "es": "Quiz / Música Inglés",
+    "it": "Quiz / Musicale Inglese",
+    "pt": "Quiz / Musical Inglês"
+   },
+   "jeux_recenses": 6,
+   "medias": {}
+  },
+  {
+   "id": 2967,
+   "parent": 2649,
+   "principal": false,
+   "code": "0D00",
+   "ordre": 92,
+   "noms": {
+    "fr": "Quiz / Musical Japonais",
+    "de": "Quiz / Japanische Musik",
+    "en": "Quiz / Music Japanese",
+    "es": "Quiz / Música Japonés",
+    "it": "Quiz / Musicale Giapponese",
+    "pt": "Quiz / Musical Japonês"
+   },
+   "jeux_recenses": 2,
+   "medias": {}
+  },
+  {
+   "id": 3511,
+   "parent": null,
+   "principal": true,
+   "code": "0D00",
+   "ordre": 93,
+   "noms": {
+    "fr": "Réflexion",
+    "de": "Überlegung",
+    "en": "Thinking",
+    "es": "Ingenio",
+    "it": "Riflessione",
+    "pt": "Reflexão"
+   },
+   "jeux_recenses": 1738,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18135
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 10748
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2004
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 72315
+    }
+   }
+  },
+  {
+   "id": 79,
+   "parent": null,
+   "principal": true,
+   "code": "0104",
+   "ordre": 94,
+   "noms": {
+    "fr": "Shoot'em Up",
+    "de": "Shoot'em Up",
+    "en": "Shoot'em Up",
+    "es": "Shoot'em Up",
+    "it": "Shoot'em Up",
+    "pt": "Shoot'em Up"
+   },
+   "jeux_recenses": 9033,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 801
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 4753
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1681
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 174160
+    }
+   }
+  },
+  {
+   "id": 2955,
+   "parent": 79,
+   "principal": false,
+   "code": "0104",
+   "ordre": 95,
+   "noms": {
+    "fr": "Shoot'em up / Diagonal",
+    "de": "Shoot'em Up / Diagonal",
+    "en": "Shoot'em Up / Diagonal",
+    "es": "Shoot'em Up / Diagonal",
+    "it": "Shoot'em Up / Diagonale",
+    "pt": "Shoot'em Up / Diagonal"
+   },
+   "jeux_recenses": 89,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18206
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 27978
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2294
+    }
+   }
+  },
+  {
+   "id": 2870,
+   "parent": 79,
+   "principal": false,
+   "code": "0104",
+   "ordre": 96,
+   "noms": {
+    "fr": "Shoot'em up / Horizontal",
+    "de": "Shoot'em Up / Horizontal",
+    "en": "Shoot'em Up / Horizontal",
+    "es": "Shoot'em Up / Horizontal",
+    "it": "Shoot'em Up / Orizzontale",
+    "pt": "Shoot'em Up / Horizontal"
+   },
+   "jeux_recenses": 1593,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18287
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12653
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1969
+    }
+   }
+  },
+  {
+   "id": 2851,
+   "parent": 79,
+   "principal": false,
+   "code": "0104",
+   "ordre": 97,
+   "noms": {
+    "fr": "Shoot'em up / Vertical",
+    "de": "Shoot'em Up / Vertikal",
+    "en": "Shoot'em Up / Vertical",
+    "es": "Shoot'em Up / Vertical",
+    "it": "Shoot'em Up / Verticale",
+    "pt": "Shoot'em Up / Vertical"
+   },
+   "jeux_recenses": 1651,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18416
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 15685
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2866
+    }
+   }
+  },
+  {
+   "id": 40,
+   "parent": null,
+   "principal": true,
+   "code": "0400",
+   "ordre": 98,
+   "noms": {
+    "fr": "Simulation",
+    "de": "Simulation",
+    "en": "Simulation",
+    "es": "Simulación",
+    "it": "Simulazione",
+    "pt": "Simulação"
+   },
+   "jeux_recenses": 5682,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1080
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 2165
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2291
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 301353
+    }
+   }
+  },
+  {
+   "id": 20682,
+   "parent": 40,
+   "principal": false,
+   "code": "0401",
+   "ordre": 99,
+   "noms": {
+    "fr": "Construction & Management",
+    "de": "Konstruktion & Management",
+    "en": "Build And Management",
+    "es": "Construcción y Gestión",
+    "it": "Costruzione & Gestione",
+    "pt": "Construção e Gestão"
+   },
+   "jeux_recenses": 876,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1080
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 2165
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2293
+    }
+   }
+  },
+  {
+   "id": 20702,
+   "parent": 40,
+   "principal": false,
+   "code": "0405",
+   "ordre": 100,
+   "noms": {
+    "fr": "Simulation / Science Fiction",
+    "de": "Simulation / Science-Fiction",
+    "en": "Simulation / SciFi",
+    "es": "Simulación / Ciencia Ficción",
+    "it": "Simulazione / Fantascienza",
+    "pt": "Simulação / Ficção Científica"
+   },
+   "jeux_recenses": 126,
+   "medias": {
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11500
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3434
+    }
+   }
+  },
+  {
+   "id": 20700,
+   "parent": 40,
+   "principal": false,
+   "code": "0404",
+   "ordre": 101,
+   "noms": {
+    "fr": "Simulation / Véhicules",
+    "de": "Simulation / Fahrzeuge",
+    "en": "Simulation / Vehicle",
+    "es": "Simulación / Vehículos",
+    "it": "Simulazione / Veicoli",
+    "pt": "Simulação / Veículos"
+   },
+   "jeux_recenses": 474,
+   "medias": {
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 10610
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 12082
+    }
+   }
+  },
+  {
+   "id": 20684,
+   "parent": 40,
+   "principal": false,
+   "code": "0402",
+   "ordre": 102,
+   "noms": {
+    "fr": "Simulation / Vie",
+    "de": "Lebenssimulation",
+    "en": "Simulation / Life",
+    "es": "Simulación / Vida",
+    "it": "Simulazione / Vita",
+    "pt": "Simulação / Vida"
+   },
+   "jeux_recenses": 474,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18110
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18668
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2854
+    }
+   }
+  },
+  {
+   "id": 685,
+   "parent": null,
+   "principal": true,
+   "code": "0600",
+   "ordre": 103,
+   "noms": {
+    "fr": "Sport",
+    "de": "Sport",
+    "en": "Sports",
+    "es": "Deportes",
+    "it": "Sport",
+    "pt": "Esporte"
+   },
+   "jeux_recenses": 12451,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1093
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18286
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4269
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 185482
+    }
+   }
+  },
+  {
+   "id": 27530,
+   "parent": 685,
+   "principal": false,
+   "code": "0600",
+   "ordre": 104,
+   "noms": {
+    "fr": "Sport / Automobile",
+    "de": "Sport / Motorsport",
+    "en": "Sports / Motorsport",
+    "es": "Deportes / Automovilismo",
+    "it": "Sport / Sport motoristici",
+    "pt": "Esporte / Automobilismo"
+   },
+   "jeux_recenses": 16,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 817
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 5242
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2119
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 234207
+    }
+   }
+  },
+  {
+   "id": 2853,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 105,
+   "noms": {
+    "fr": "Sport / Baseball",
+    "de": "Sport / Baseball",
+    "en": "Sports / Baseball",
+    "es": "Deportes / Béisbol",
+    "it": "Sport / Baseball",
+    "pt": "Esporte / Baseball"
+   },
+   "jeux_recenses": 1208,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18352
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 13931
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1703
+    }
+   }
+  },
+  {
+   "id": 2852,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 106,
+   "noms": {
+    "fr": "Sport / Basketball",
+    "de": "Sport / Basketball",
+    "en": "Sports / Basketball",
+    "es": "Deportes / Baloncesto",
+    "it": "Sport / Pallacanestro",
+    "pt": "Esporte / Basquete"
+   },
+   "jeux_recenses": 764,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18911
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 93000
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 5463
+    }
+   }
+  },
+  {
+   "id": 3028,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 107,
+   "noms": {
+    "fr": "Sport / Billard",
+    "de": "Sport / Billard",
+    "en": "Sports / Pool",
+    "es": "Deportes / Billar",
+    "it": "Sport / Biliardo",
+    "pt": "Esporte / Sinuca"
+   },
+   "jeux_recenses": 382,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18786
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 51278
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 6142
+    }
+   }
+  },
+  {
+   "id": 2901,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 108,
+   "noms": {
+    "fr": "Sport / Bowling",
+    "de": "Sport / Bowling",
+    "en": "Sports / Bowling",
+    "es": "Deportes / Bowling",
+    "it": "Sport / Bowling",
+    "pt": "Esporte / Boliche"
+   },
+   "jeux_recenses": 231,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18163
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11475
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1718
+    }
+   }
+  },
+  {
+   "id": 2929,
+   "parent": 685,
+   "principal": false,
+   "code": "0604",
+   "ordre": 109,
+   "noms": {
+    "fr": "Sport / Boxe",
+    "de": "Sport / Boxen",
+    "en": "Sports / Boxing",
+    "es": "Deportes / Boxeo",
+    "it": "Sport / Boxe",
+    "pt": "Esporte / Boxe"
+   },
+   "jeux_recenses": 371,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 17981
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 31750
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2345
+    }
+   }
+  },
+  {
+   "id": 2919,
+   "parent": 685,
+   "principal": false,
+   "code": "0604",
+   "ordre": 110,
+   "noms": {
+    "fr": "Sport / Bras de fer",
+    "de": "Sport / Armdrücken",
+    "en": "Sports / Arm wrestling",
+    "es": "Deportes / Pulsos",
+    "it": "Sport / Braccio di ferro",
+    "pt": "Esporte / Queda de Braço"
+   },
+   "jeux_recenses": 5,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18110
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12943
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1866
+    }
+   }
+  },
+  {
+   "id": 3034,
+   "parent": 685,
+   "principal": false,
+   "code": "0604",
+   "ordre": 111,
+   "noms": {
+    "fr": "Sport / Combat",
+    "de": "Sport / Kampfsport",
+    "en": "Sports / Fighting",
+    "es": "Deportes / Lucha",
+    "it": "Sport / Combattimento",
+    "pt": "Esporte / Combate"
+   },
+   "jeux_recenses": 175,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18473
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 13446
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2295
+    }
+   }
+  },
+  {
+   "id": 2877,
+   "parent": 685,
+   "principal": false,
+   "code": "0601",
+   "ordre": 112,
+   "noms": {
+    "fr": "Sport / Course a pied",
+    "de": "Sport / Traillauf",
+    "en": "Sports / Running trails",
+    "es": "Deportes / Carrera en pista",
+    "it": "Sport / Corsa a piedi",
+    "pt": "Esporte / Pista de Corrida"
+   },
+   "jeux_recenses": 37,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18287
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17078
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2048
+    }
+   }
+  },
+  {
+   "id": 23258,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 113,
+   "noms": {
+    "fr": "Sport / Cyclisme",
+    "de": "Sport / Radfahren",
+    "en": "Sports / Cycling",
+    "es": "Deportes / Ciclismo",
+    "it": "Sport / Ciclismo",
+    "pt": "Esporte / Ciclismo"
+   },
+   "jeux_recenses": 165,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 3881
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11607
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2229
+    }
+   }
+  },
+  {
+   "id": 2970,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 114,
+   "noms": {
+    "fr": "Sport / Dodgeball",
+    "de": "Sport / Völkerball",
+    "en": "Sports / Dodgeball",
+    "es": "Deportes / Balón prisionero",
+    "it": "Sport / Dodgeball",
+    "pt": "Esporte / Queimado"
+   },
+   "jeux_recenses": 70,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18200
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12685
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1903
+    }
+   }
+  },
+  {
+   "id": 26638,
+   "parent": 685,
+   "principal": false,
+   "code": "0600",
+   "ordre": 115,
+   "noms": {
+    "fr": "Sport / Extrême",
+    "de": "Sport / Extrem",
+    "en": "Sports / Extreme",
+    "es": "Deportes / Extremo",
+    "it": "Sport / Estremo",
+    "pt": "Esporte / Extremo"
+   },
+   "jeux_recenses": 31,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4054
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 6702
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1828
+    }
+   }
+  },
+  {
+   "id": 23278,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 116,
+   "noms": {
+    "fr": "Sport / Fitness",
+    "de": "Sports / Fitness",
+    "en": "Sports / Fitness",
+    "es": "Sports / Fitness",
+    "it": "Sports / Fitness",
+    "pt": "Sports / Fitness"
+   },
+   "jeux_recenses": 99,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4131
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 60328
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4339
+    }
+   }
+  },
+  {
+   "id": 2906,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 117,
+   "noms": {
+    "fr": "Sport / Flechette",
+    "de": "Sport / Darts",
+    "en": "Sports / Darts",
+    "es": "Deportes / Dardos",
+    "it": "Sport / Freccette",
+    "pt": "Esporte / Dardos"
+   },
+   "jeux_recenses": 121,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18919
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 15269
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2477
+    }
+   }
+  },
+  {
+   "id": 2847,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 118,
+   "noms": {
+    "fr": "Sport / Football",
+    "de": "Sport / Fußball",
+    "en": "Sports / Football (Soccer)",
+    "es": "Deportes / Fútbol",
+    "it": "Sport / Calcio",
+    "pt": "Esporte / Futebol"
+   },
+   "jeux_recenses": 2173,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 1093
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8669
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2761
+    }
+   }
+  },
+  {
+   "id": 2846,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 119,
+   "noms": {
+    "fr": "Sport / Football Américain",
+    "de": "Sport / American Football",
+    "en": "Sports / Football (American)",
+    "es": "Deportes / Fútbol americano",
+    "it": "Sport / Football Americano",
+    "pt": "Esporte / Futebol americano"
+   },
+   "jeux_recenses": 719,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18224
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11435
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1841
+    }
+   }
+  },
+  {
+   "id": 2913,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 120,
+   "noms": {
+    "fr": "Sport / Golf",
+    "de": "Sport / Golf",
+    "en": "Sports / Golf",
+    "es": "Deportes / Golf",
+    "it": "Sport / Golf",
+    "pt": "Esporte / Golfe"
+   },
+   "jeux_recenses": 977,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18306
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17943
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1971
+    }
+   }
+  },
+  {
+   "id": 2960,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 121,
+   "noms": {
+    "fr": "Sport / Handball",
+    "de": "Sport / Handball",
+    "en": "Sports / Handball",
+    "es": "Deportes / Balonmano",
+    "it": "Sport / Pallamano",
+    "pt": "Esporte / Handball"
+   },
+   "jeux_recenses": 30,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18200
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12685
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1903
+    }
+   }
+  },
+  {
+   "id": 2933,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 122,
+   "noms": {
+    "fr": "Sport / Hockey",
+    "de": "Sport / Eishockey",
+    "en": "Sports / Hockey",
+    "es": "Deportes / Hockey",
+    "it": "Sport / Hockey",
+    "pt": "Esporte / Hóquei"
+   },
+   "jeux_recenses": 371,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18428
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 14536
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2285
+    }
+   }
+  },
+  {
+   "id": 2971,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 123,
+   "noms": {
+    "fr": "Sport / Jeu de palet",
+    "de": "Sport / Shuffleboard",
+    "en": "Sports / Shuffleboard",
+    "es": "Deportes / Juego de tejo",
+    "it": "Sport / Shuffleboard",
+    "pt": "Esporte / Futebol de botão"
+   },
+   "jeux_recenses": 37,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18341
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 14239
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4182
+    }
+   }
+  },
+  {
+   "id": 2861,
+   "parent": 685,
+   "principal": false,
+   "code": "0604",
+   "ordre": 124,
+   "noms": {
+    "fr": "Sport / Lutte",
+    "de": "Sport / Wrestling",
+    "en": "Sports / Wrestling",
+    "es": "Deportes / Lucha libre",
+    "it": "Sport / Lotta",
+    "pt": "Esporte / Luta Livre"
+   },
+   "jeux_recenses": 190,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18539
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 13725
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2671
+    }
+   }
+  },
+  {
+   "id": 25726,
+   "parent": 685,
+   "principal": false,
+   "code": "0603",
+   "ordre": 125,
+   "noms": {
+    "fr": "Sport / Multisports",
+    "de": "Sport / Multisport",
+    "en": "Sports / Multisports",
+    "es": "Deportes / Multideporte",
+    "it": "Sport / Multisport",
+    "pt": "Esporte / Poliesportivo"
+   },
+   "jeux_recenses": 515,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4430
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 26112
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4007
+    }
+   }
+  },
+  {
+   "id": 2878,
+   "parent": 685,
+   "principal": false,
+   "code": "0601",
+   "ordre": 126,
+   "noms": {
+    "fr": "Sport / Natation",
+    "de": "Sport / Schwimmen",
+    "en": "Sports / Swimming",
+    "es": "Deportes / Natación",
+    "it": "Sport / Nuoto",
+    "pt": "Esporte / Natação"
+   },
+   "jeux_recenses": 21,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18293
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 9768
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2197
+    }
+   }
+  },
+  {
+   "id": 26635,
+   "parent": 685,
+   "principal": false,
+   "code": "0600",
+   "ordre": 127,
+   "noms": {
+    "fr": "Sport / Nautique",
+    "de": "Sport / nautisch",
+    "en": "Sports / Water",
+    "es": "Deportes / Náutico",
+    "it": "Sport / Nautico",
+    "pt": "Esporte / Náutico"
+   },
+   "jeux_recenses": 136,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 4327
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8212
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2212
+    }
+   }
+  },
+  {
+   "id": 2968,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 128,
+   "noms": {
+    "fr": "Sport / Parachutisme",
+    "de": "Sport / Fallschirmspringen",
+    "en": "Sports / Skydiving",
+    "es": "Deportes / Paracaidismo",
+    "it": "Sport / Paracadutismo",
+    "pt": "Esporte / Paraquedismo"
+   },
+   "jeux_recenses": 21,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18148
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 8493
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1983
+    }
+   }
+  },
+  {
+   "id": 2966,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 129,
+   "noms": {
+    "fr": "Sport / Ping pong",
+    "de": "Sport / Tischtennis",
+    "en": "Sports / Table tennis",
+    "es": "Deportes / Ping-pong",
+    "it": "Sport / Ping pong",
+    "pt": "Esporte / Ping-pong"
+   },
+   "jeux_recenses": 59,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18228
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 11908
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1587
+    }
+   }
+  },
+  {
+   "id": 2948,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 130,
+   "noms": {
+    "fr": "Sport / Rugby",
+    "de": "Sport / Rugby",
+    "en": "Sports / Rugby",
+    "es": "Deportes / Rugby",
+    "it": "Sport / Rugby",
+    "pt": "Esporte / Rugby"
+   },
+   "jeux_recenses": 127,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18604
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 20948
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3514
+    }
+   }
+  },
+  {
+   "id": 2875,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 131,
+   "noms": {
+    "fr": "Sport / Skateboard",
+    "de": "Sport / Skateboard",
+    "en": "Sports / Skateboard",
+    "es": "Deportes / Skate",
+    "it": "Sport / Skateboard",
+    "pt": "Esporte / Skate"
+   },
+   "jeux_recenses": 197,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18242
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12505
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2311
+    }
+   }
+  },
+  {
+   "id": 2902,
+   "parent": 685,
+   "principal": false,
+   "code": "0601",
+   "ordre": 132,
+   "noms": {
+    "fr": "Sport / Ski",
+    "de": "Sport / Ski",
+    "en": "Sports / Skiing",
+    "es": "Deportes / Esquí",
+    "it": "Sport / Sci",
+    "pt": "Esporte / Esqui"
+   },
+   "jeux_recenses": 272,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18590
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 15087
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2742
+    }
+   }
+  },
+  {
+   "id": 2947,
+   "parent": 685,
+   "principal": false,
+   "code": "0604",
+   "ordre": 133,
+   "noms": {
+    "fr": "Sport / Sumo",
+    "de": "Sport / Sumo",
+    "en": "Sports / Sumo",
+    "es": "Deportes / Sumo",
+    "it": "Sport / Sumo",
+    "pt": "Esporte / Sumô"
+   },
+   "jeux_recenses": 25,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18196
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 14696
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2247
+    }
+   }
+  },
+  {
+   "id": 2867,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 134,
+   "noms": {
+    "fr": "Sport / Tennis",
+    "de": "Sport / Tennis",
+    "en": "Sports / Tennis",
+    "es": "Deportes / Tenis",
+    "it": "Sport / Tennis",
+    "pt": "Esporte / Tênis"
+   },
+   "jeux_recenses": 494,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18836
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 32374
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4692
+    }
+   }
+  },
+  {
+   "id": 2883,
+   "parent": 685,
+   "principal": false,
+   "code": "0602",
+   "ordre": 135,
+   "noms": {
+    "fr": "Sport / Volleyball",
+    "de": "Sport / Volleyball",
+    "en": "Sports / Volleyball",
+    "es": "Deportes / Voleibol",
+    "it": "Sport / Pallavolo",
+    "pt": "Esporte / Voleibol"
+   },
+   "jeux_recenses": 112,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18402
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 12272
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2166
+    }
+   }
+  },
+  {
+   "id": 2650,
+   "parent": null,
+   "principal": true,
+   "code": "0601",
+   "ordre": 136,
+   "noms": {
+    "fr": "Sport avec animaux",
+    "de": "Sport mit Tieren",
+    "en": "Sports with animals",
+    "es": "Deportes con animales",
+    "it": "Sport con animali",
+    "pt": "Esporte com animais"
+   },
+   "jeux_recenses": 381,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 752
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 31745
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 6027
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 140772
+    }
+   }
+  },
+  {
+   "id": 2918,
+   "parent": 2650,
+   "principal": false,
+   "code": "0601",
+   "ordre": 137,
+   "noms": {
+    "fr": "Course de chevaux",
+    "de": "Pferderennen",
+    "en": "Horse racing",
+    "es": "Carreras de caballos",
+    "it": "Corsa dei cavalli",
+    "pt": "Corrida de cavalos"
+   },
+   "jeux_recenses": 346,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 752
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 24186
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3807
+    }
+   }
+  },
+  {
+   "id": 27,
+   "parent": null,
+   "principal": true,
+   "code": "0500",
+   "ordre": 138,
+   "noms": {
+    "fr": "Stratégie",
+    "de": "Strategie",
+    "en": "Strategy",
+    "es": "Estrategia",
+    "it": "Strategia",
+    "pt": "Estratégia"
+   },
+   "jeux_recenses": 8126,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 938
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 5344
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2190
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 213672
+    }
+   }
+  },
+  {
+   "id": 2646,
+   "parent": null,
+   "principal": true,
+   "code": "0100",
+   "ordre": 139,
+   "noms": {
+    "fr": "Tir",
+    "de": "Shooter",
+    "en": "Shooter",
+    "es": "Disparos",
+    "it": "Sparo",
+    "pt": "Tiro"
+   },
+   "jeux_recenses": 8707,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 872
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 6023
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2427
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 211172
+    }
+   }
+  },
+  {
+   "id": 3024,
+   "parent": 2646,
+   "principal": false,
+   "code": "0103",
+   "ordre": 140,
+   "noms": {
+    "fr": "Tir / 1ere Personne",
+    "de": "Shooter / 1. Pers.",
+    "en": "Shooter / FPV",
+    "es": "Disparos / 1ª persona",
+    "it": "Sparo / 1a Persona",
+    "pt": "Tiro / Tiro em 1ª pessoa"
+   },
+   "jeux_recenses": 2279,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18537
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17770
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2938
+    }
+   }
+  },
+  {
+   "id": 2899,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 141,
+   "noms": {
+    "fr": "Tir / 3eme Personne",
+    "de": "Shooter / 3. Pers.",
+    "en": "Shooter / TPV",
+    "es": "Disparos / 3ª persona",
+    "it": "Sparo / 3a Persona",
+    "pt": "Tiro / Tiro em 3ª pessoa"
+   },
+   "jeux_recenses": 796,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18553
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17711
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2916
+    }
+   }
+  },
+  {
+   "id": 2928,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 142,
+   "noms": {
+    "fr": "Tir / Avion",
+    "de": "Shooter / Flugzeug",
+    "en": "Shooter / Plane",
+    "es": "Disparos / Avión",
+    "it": "Sparo / Aereo",
+    "pt": "Tiro / Avião"
+   },
+   "jeux_recenses": 368,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18247
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16146
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4143
+    }
+   }
+  },
+  {
+   "id": 2892,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 143,
+   "noms": {
+    "fr": "Tir / Avion, 1ere personne",
+    "de": "Shooter / Flugzeug, 1. Pers.",
+    "en": "Shooter / Plane, FPV",
+    "es": "Disparos / Avión, 1ª persona",
+    "it": "Sparo / Aereo, 1a Persona",
+    "pt": "Tiro / Avião em 1ª pessoa"
+   },
+   "jeux_recenses": 370,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18593
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 19067
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4989
+    }
+   }
+  },
+  {
+   "id": 2881,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 144,
+   "noms": {
+    "fr": "Tir / Avion, 3eme personne",
+    "de": "Shooter / Flugzeug, 3. Pers.",
+    "en": "Shooter / Plane, TPV",
+    "es": "Disparos / Avión, 3ª persona",
+    "it": "Sparo / Aereo, 3a Persona",
+    "pt": "Tiro / Avião em 3ª pessoa"
+   },
+   "jeux_recenses": 207,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18584
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18996
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4967
+    }
+   }
+  },
+  {
+   "id": 2876,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 145,
+   "noms": {
+    "fr": "Tir / Horizontal",
+    "de": "Shooter / Horizontal",
+    "en": "Shooter / Horizontal",
+    "es": "Disparos / Horizontal",
+    "it": "Sparo / Orizzontale",
+    "pt": "Tiro / Horizontal"
+   },
+   "jeux_recenses": 157,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18588
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18080
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2727
+    }
+   }
+  },
+  {
+   "id": 2945,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 146,
+   "noms": {
+    "fr": "Tir / Missile Command Like",
+    "de": "Shooter / Wie Missile Command",
+    "en": "Shooter / Missile Command Like",
+    "es": "Disparos / Tipo Missile Command",
+    "it": "Sparo / Simile a Missile Command",
+    "pt": "Tiro / Estilo Missile Command"
+   },
+   "jeux_recenses": 88,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18245
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 25640
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2065
+    }
+   }
+  },
+  {
+   "id": 2903,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 147,
+   "noms": {
+    "fr": "Tir / Run and Gun",
+    "de": "Shooter / Run and Gun",
+    "en": "Shooter / Run and Gun",
+    "es": "Disparos / Run and Gun",
+    "it": "Sparo / Run and Gun",
+    "pt": "Tiro / Run and Gun"
+   },
+   "jeux_recenses": 734,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18210
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 7033
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1780
+    }
+   }
+  },
+  {
+   "id": 2900,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 148,
+   "noms": {
+    "fr": "Tir / Space Invaders Like",
+    "de": "Shooter / Wie Space Invaders",
+    "en": "Shooter / Space Invaders Like",
+    "es": "Disparos / Tipo Space Invaders",
+    "it": "Sparo / Simile a Space Invaders",
+    "pt": "Tiro / Estilo Space Invader"
+   },
+   "jeux_recenses": 793,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18150
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18257
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 1460
+    }
+   }
+  },
+  {
+   "id": 2940,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 149,
+   "noms": {
+    "fr": "Tir / Véhicule, 1ere personne",
+    "de": "Shooter / Fahrzeug, 1. Pers.",
+    "en": "Shooter / Vehicle, FPV",
+    "es": "Disparos / Vehículo, 1ª persona",
+    "it": "Sparo / Veicolo, 1a Persona",
+    "pt": "Tiro / Carro 1ª Pessoa"
+   },
+   "jeux_recenses": 198,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18660
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16655
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3732
+    }
+   }
+  },
+  {
+   "id": 2910,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 150,
+   "noms": {
+    "fr": "Tir / Vehicule, 3eme personne",
+    "de": "Shooter / Fahrzeug, 3. Pers.",
+    "en": "Shooter / Vehicle, TPV",
+    "es": "Disparos / Vehículo, 3ª persona",
+    "it": "Sparo / Veicolo, 3a Persona",
+    "pt": "Tiro / Carro 3ª Pessoa"
+   },
+   "jeux_recenses": 178,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18645
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 16590
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3710
+    }
+   }
+  },
+  {
+   "id": 2934,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 151,
+   "noms": {
+    "fr": "Tir / Véhicule, Diagonal",
+    "de": "Shooter / Fahrzeug, Diagonal",
+    "en": "Shooter / Vehicle, Diagonal",
+    "es": "Disparos / Vehículo, Diagonal",
+    "it": "Sparo / Veicolo, Diagonale",
+    "pt": "Tiro / Carro, Diagonal"
+   },
+   "jeux_recenses": 7,
+   "medias": {}
+  },
+  {
+   "id": 2938,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 152,
+   "noms": {
+    "fr": "Tir / Véhicule, Horizontal",
+    "de": "Shooter / Fahrzeug, Horizontal",
+    "en": "Shooter / Vehicle, Horizontal",
+    "es": "Disparos / Vehículo, Horizontal",
+    "it": "Sparo / Veicolo, Orizzontale",
+    "pt": "Tiro / Carro, Horizontal"
+   },
+   "jeux_recenses": 41,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18702
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 17493
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 3521
+    }
+   }
+  },
+  {
+   "id": 2921,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 153,
+   "noms": {
+    "fr": "Tir / Véhicule, Vertical",
+    "de": "Shooter / Fahrzeug, Vertikal",
+    "en": "Shooter / Vehicle, Vertical",
+    "es": "Disparos / Vehículo, Vertical",
+    "it": "Sparo / Veicolo, Verticale",
+    "pt": "Tiro / Carro, Vertical"
+   },
+   "jeux_recenses": 35,
+   "medias": {
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4106
+    }
+   }
+  },
+  {
+   "id": 2889,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 154,
+   "noms": {
+    "fr": "Tir / Vertical",
+    "de": "Shooter / Vertikal",
+    "en": "Shooter / Vertical",
+    "es": "Disparos / Vertical",
+    "it": "Sparo / Verticale",
+    "pt": "Tiro / Vertical"
+   },
+   "jeux_recenses": 142,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 18691
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 18250
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 2743
+    }
+   }
+  },
+  {
+   "id": 26363,
+   "parent": 2646,
+   "principal": false,
+   "code": "",
+   "ordre": 155,
+   "noms": {
+    "fr": "Tir / Vue de dessus",
+    "de": "Shooter / Ansicht von oben",
+    "en": "Shooter / Top view",
+    "es": "Disparos / Vista superior",
+    "it": "Sparo / Vista dall'alto",
+    "pt": "Tiro / Vista do topo"
+   },
+   "jeux_recenses": 200,
+   "medias": {}
+  },
+  {
+   "id": 32,
+   "parent": null,
+   "principal": true,
+   "code": "0105",
+   "ordre": 156,
+   "noms": {
+    "fr": "Tir avec accessoire",
+    "de": "Lightgun Shooter",
+    "en": "Lightgun Shooter",
+    "es": "Disparos con periférico",
+    "it": "Sparo con accessorio",
+    "pt": "Tiro com Lightgun"
+   },
+   "jeux_recenses": 647,
+   "medias": {
+    "pictoliste": {
+     "format": "png",
+     "taille": 922
+    },
+    "logo-monochrome": {
+     "format": "png",
+     "taille": 10467
+    },
+    "logo-monochrome-svg": {
+     "format": "svg",
+     "taille": 4058
+    },
+    "background": {
+     "format": "jpg",
+     "taille": 112966
+    }
+   }
+  }
+ ]
+}

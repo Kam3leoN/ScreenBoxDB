@@ -3,6 +3,7 @@ import { ADRESSE, type Banc, banc, png, sha1, SNES } from './outils.js';
 
 let b: Banc;
 beforeEach(async () => {
+  await b?.fermer();
   b = await banc();
   await b.connecter();
   await b.admin('POST', 'systemes', SNES);

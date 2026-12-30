@@ -3,6 +3,7 @@ import { ADRESSE, type Banc, banc, fiche, MOT, png, sha1, SNES } from './outils.
 
 let b: Banc;
 beforeEach(async () => {
+  await b?.fermer();
   b = await banc();
   await b.connecter();
   await b.admin('POST', 'systemes', SNES);
@@ -229,6 +230,7 @@ describe('import et export', () => {
     expect((await c.admin('POST', 'import', e)).corps).toMatchObject({ systemes: 0, crees: 0, modifies: 0, inchanges: 2 });
     const net = (f: any) => ({ ...f, id: 0, maj: 0, cree: 0, roms: f.roms.map((r: any) => ({ ...r, id: 0 })) });
     expect((await c.admin('GET', 'export')).corps.fiches.map(net)).toEqual(e.fiches.map(net));
+    await c.fermer();
   });
 });
 

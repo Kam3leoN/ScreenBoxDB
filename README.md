@@ -20,11 +20,13 @@ npm run societes     # importe le catalogue des compagnies et complète les fich
                      # rythme lent + reprise : -- --sans-logos --prudent --catalogue
 npm run societes:roles  # relie les fiches déjà en base et télécharge leurs logos
 npm run lanceurs     # noms Recalbox / RetroPie / LaunchBox / Hyperspin / TheGamesDB
+npm run genres       # médias des 157 genres : pictos, logos PNG et SVG, fonds d'écran
+                     # sans médias : -- --sans-medias ; relire la liste en ligne : -- --source ; -- --prudent
 npm test
 npm run demo         # administration locale avec des jeux inventés : http://localhost:5291
 ```
 
-Mot de passe (`ADMIN_PASSWORD`) et jeton (`ADMIN_API_TOKEN`) sont dans `.env.local`, ignoré par git.
+Mot de passe (`ADMIN_PASSWORD`) et jeton (`ADMIN_API_TOKEN`) sont dans `.env.local`, ignoré par git. Les imports `societes`, `lanceurs` et `genres` lisent aussi `SOURCE_CATALOGUE` (adresse du catalogue externe), qui ne s'écrit que là.
 
 ### Mise en ligne
 
@@ -63,7 +65,11 @@ Sans compte, CORS ouvert.
 | `/api2/fabricantInfos.php` | `id` ; fiche, systèmes et jeux |
 | `/api2/developpeurInfos.php` | `id` ; fiche, jeux et systèmes |
 | `/api2/editeurInfos.php` | `id` ; fiche, jeux et systèmes |
+| `/api2/genresListe.php` | genres : noms en 6 langues, parent, médias, jeux dans la base et jeux recensés |
+| `/api2/genreInfos.php` | `id` ; genre, parent, sous-genres, systèmes et jeux |
 | `/api2/mediaSociete.php` | `media` (logo de société) |
+| `/api2/mediaSysteme.php` | `media` (média de système ; SVG et AI : session premium ou admin) |
+| `/api2/mediaGenre.php` | `media` (picto, logo ou fond de genre ; SVG : session premium ou admin) |
 | `/api2/mediaJeu.php` | `media` |
 | `/api2/ssinfraInfos.php` | état, consommation du mois, plafonds |
 | `/api2/export` | `format=json` ou `csv`, `curseur`, `limite` (500, 1000 au plus) |
@@ -84,6 +90,7 @@ Erreurs : `{"header":{"APIversion":"2.0","success":"false","error":"message"},"c
 | 429 | `SBDB-RYTHME` | trop de demandes ; suivre `Retry-After` |
 | 429 | `SBDB-ESSAIS` | trop d'essais de connexion |
 | 503 | `SBDB-REPOS` | base injoignable ; suivre `Retry-After` |
+| 503 | `SBDB-MIGRATION` | base en retard sur le code : `npm run migrer` |
 
 ### Pare-feu de Vercel
 

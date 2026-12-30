@@ -4,9 +4,11 @@
 import { ouvrirPg } from '../serveur/bd.js';
 import { cle } from '../serveur/modeles.js';
 import {
-  ALPHAS_SS, lireDernierePage, lireListeSystemes, nomsLanceurs, ORIGINE_PAGES, UA_SS, urlAutorisee, type SystemeSS,
+  ALPHAS, creerSource, lireDernierePage, lireListeSystemes, nomsLanceurs, type SystemeCatalogue, UA_CATALOGUE, urlAutorisee,
 } from '../serveur/catalogue-source.js';
 import { env } from './env.js';
+
+const source = creerSource(env.SOURCE_CATALOGUE);
 
 const RYTHME = 2200;
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -14,16 +16,16 @@ const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 async function prendre(url: string, suite = 0): Promise<Response> {
   if (suite > 3) throw new Error('Trop de redirections.');
   const cible = new URL(url);
-  if (!urlAutorisee(cible)) throw new Error('Hôte refusé.');
+  if (!urlAutorisee(source, cible)) throw new Error('Hôte refusé.');
   const r = await fetch(cible, {
     redirect: 'manual',
-    headers: { 'User-Agent': UA_SS, Accept: 'text/html', 'Accept-Language': 'fr' },
+    headers: { 'User-Agent': UA_CATALOGUE, Accept: 'text/html', 'Accept-Language': 'fr' },
   });
   if (r.status >= 300 && r.status < 400) {
     const loc = r.headers.get('location');
     if (!loc) throw new Error('Redirection sans adresse.');
     const next = new URL(loc, cible);
-    if (!urlAutorisee(next)) throw new Error('Redirection hors liste.');
+    if (!urlAutorisee(source, next)) throw new Error('Redirection hors liste.');
     return prendre(next.href, suite + 1);
   }
   return r;
@@ -52,21 +54,21 @@ const GENERIQUES = new Set(
 );
 const DERIVE = /hack|classic|supercharger|mario world/i;
 
-function scores(local: Local, ss: SystemeSS): number {
-  if (DERIVE.test(ss.nom) && !DERIVE.test(local.id) && !DERIVE.test(local.nom)) return 0;
+function scores(local: Local, distant: SystemeCatalogue): number {
+  if (DERIVE.test(distant.nom) && !DERIVE.test(local.id) && !DERIVE.test(local.nom)) return 0;
   const locaux = new Set([local.id, local.nom, `${local.fabricant} ${local.nom}`, ...local.alias].map(cle).filter(Boolean));
-  const distants = [ss.nom, ss.compagnie + ' ' + ss.nom, ...nomsLanceurs(ss.lanceurs)]
+  const distants = [distant.nom, distant.compagnie + ' ' + distant.nom, ...nomsLanceurs(distant.lanceurs)]
     .map(cle)
     .filter((c) => c && !GENERIQUES.has(c));
   let n = 0;
   for (const c of distants) if (locaux.has(c)) n++;
-  if (locaux.has(cle(ss.nom))) n += 5;
-  if (cle(local.nom) === cle(ss.nom) || cle(local.id) === cle(ss.nom)) n += 4;
+  if (locaux.has(cle(distant.nom))) n += 5;
+  if (cle(local.nom) === cle(distant.nom) || cle(local.id) === cle(distant.nom)) n += 4;
   return n;
 }
 
-function choisir(locaux: Local[], ss: SystemeSS): Local | null {
-  const notes = locaux.map((l) => ({ l, n: scores(l, ss) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+function choisir(locaux: Local[], distant: SystemeCatalogue): Local | null {
+  const notes = locaux.map((l) => ({ l, n: scores(l, distant) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
   if (!notes.length) return null;
   if (notes.length > 1 && notes[0]!.n === notes[1]!.n) return null;
   return notes[0]!.l;
@@ -75,15 +77,15 @@ function choisir(locaux: Local[], ss: SystemeSS): Local | null {
 const bd = ouvrirPg(env.DATABASE_URL!);
 const bilan = { pages: 0, vus: 0, relies: 0, ignores: 0, collisions: 0 };
 try {
-  const vus = new Map<number, SystemeSS>();
-  for (const alpha of ALPHAS_SS) {
+  const vus = new Map<number, SystemeCatalogue>();
+  for (const alpha of ALPHAS) {
     await pause(RYTHME);
-    const premiere = await html(`${ORIGINE_PAGES}/systemesinfos.php?alpha=${alpha}&numpage=0`);
+    const premiere = await html(`${source.origine}/systemesinfos.php?alpha=${alpha}&numpage=0`);
     const derniere = lireDernierePage(premiere, 'systemesinfos');
     const pages = [premiere];
     for (let n = 1; n <= derniere; n++) {
       await pause(RYTHME);
-      pages.push(await html(`${ORIGINE_PAGES}/systemesinfos.php?alpha=${alpha}&numpage=${n}`));
+      pages.push(await html(`${source.origine}/systemesinfos.php?alpha=${alpha}&numpage=${n}`));
     }
     for (const page of pages) {
       bilan.pages++;
@@ -103,25 +105,25 @@ try {
   }
 
   const candidats = [...vus.values()]
-    .map((ss) => ({ ss, local: choisir(locaux, ss), n: 0 }))
-    .map((c) => ({ ...c, n: c.local ? scores(c.local, c.ss) : 0 }))
+    .map((distant) => ({ distant, local: choisir(locaux, distant), n: 0 }))
+    .map((c) => ({ ...c, n: c.local ? scores(c.local, c.distant) : 0 }))
     .sort((a, b) => b.n - a.n);
 
-  for (const { ss, local } of candidats) {
+  for (const { distant, local } of candidats) {
     bilan.vus++;
     if (!local) {
       bilan.ignores++;
       continue;
     }
-    if (pris.has(local.id) && pris.get(local.id) !== ss.id) {
+    if (pris.has(local.id) && pris.get(local.id) !== distant.id) {
       bilan.collisions++;
-      console.log(`${local.id} : déjà relié, ignore ${ss.id} ${ss.nom}`);
+      console.log(`${local.id} : déjà relié, ignore ${distant.id} ${distant.nom}`);
       continue;
     }
-    pris.set(local.id, ss.id);
-    const lanceurs = ss.lanceurs;
+    pris.set(local.id, distant.id);
+    const lanceurs = distant.lanceurs;
     const ajouts: string[] = [];
-    for (const nom of [ss.nom, ...nomsLanceurs(lanceurs)]) {
+    for (const nom of [distant.nom, ...nomsLanceurs(lanceurs)]) {
       const c = cle(nom);
       if (!c || GENERIQUES.has(c)) continue;
       const occupants = reservations.get(c) ?? [];
@@ -133,12 +135,12 @@ try {
     const cles = [...new Set([local.id, local.nom, `${local.fabricant} ${local.nom}`, ...alias].map(cle).filter(Boolean))];
     await bd.q(
       `update systemes set ss_id = $2, lanceurs = $3::jsonb, alias = $4::text[], cles = $5::text[], maj = now() where id = $1`,
-      [local.id, ss.id, JSON.stringify(lanceurs), alias, cles],
+      [local.id, distant.id, JSON.stringify(lanceurs), alias, cles],
     );
     local.alias = alias;
     local.cles = cles;
     bilan.relies++;
-    console.log(`${local.id} ← ${ss.id} ${ss.nom}`);
+    console.log(`${local.id} ← ${distant.id} ${distant.nom}`);
   }
   console.log(JSON.stringify(bilan));
 } finally {

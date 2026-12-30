@@ -100,11 +100,11 @@ function Profil() {
             src={donnees.avatar ? `${donnees.avatar}?t=${vu || donnees.avatar}` : ''}
             status={statutAvatar(presence)}
           />
-          <p>Glissez une image, collez-la, ou choisissez un fichier. PNG, JPEG ou WebP, 1 Mo.</p>
+          <p class="k3-body-medium">Glissez une image, collez-la, ou choisissez un fichier. PNG, JPEG ou WebP, 1 Mo.</p>
           <input ref={fichier} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => prendre(e.currentTarget.files)} />
           <BoutonK3 icone="upload" onClick={() => fichier.current?.click()} disabled={occupe}>Changer l’avatar</BoutonK3>
         </div>
-        <p class="doux">{donnees.identifiant} · {ROLES.find((r) => r[0] === donnees.role)?.[1] ?? donnees.role}{donnees.proprietaire ? ' · propriétaire' : ''}</p>
+        <p class="doux k3-body-medium">{donnees.identifiant} · {ROLES.find((r) => r[0] === donnees.role)?.[1] ?? donnees.role}{donnees.proprietaire ? ' · propriétaire' : ''}</p>
       </k3-card>
       <form
         class="k3-col-span-8 compte-form"
@@ -122,12 +122,14 @@ function Profil() {
         }}
       >
         <k3-card variant="filled">
-          <span slot="headline">Profil</span>
-          <ChampK3 label="Nom" valeur={nom} changer={poserNom} autocomplete="name" />
-          <ChampK3 label="E-mail" valeur={email} changer={poserEmail} type="email" autocomplete="email" />
-          <ChampK3 label="Bio" valeur={bio} changer={poserBio} multiline rows={3} aide="280 caractères au plus." />
-          <p class="presence-label">Statut</p>
-          <PucesPresence valeur={presence} changer={poserPresence} />
+          <h2 slot="headline">Profil</h2>
+          <div class="formulaire">
+            <ChampK3 label="Nom" valeur={nom} changer={poserNom} autocomplete="name" />
+            <ChampK3 label="E-mail" valeur={email} changer={poserEmail} type="email" autocomplete="email" />
+            <ChampK3 label="Bio" valeur={bio} changer={poserBio} multiline rows={3} aide="280 caractères au plus." />
+            <p class="k3-title-small">Statut</p>
+            <PucesPresence valeur={presence} changer={poserPresence} />
+          </div>
           <div slot="actions">
             <BoutonK3 type="submit" variant="filled" icone="save" loading={occupe}>Enregistrer</BoutonK3>
           </div>
@@ -163,10 +165,12 @@ function Securite() {
       }}
     >
       <k3-card variant="filled">
-        <span slot="headline">Mot de passe</span>
-        <ChampK3 label="Mot de passe actuel" valeur={actuel} changer={poserActuel} type="password" autocomplete="current-password" required />
-        <ChampK3 label="Nouveau mot de passe" valeur={nouveau} changer={poserNouveau} type="password" autocomplete="new-password" required minLength={10} aide="10 caractères au moins." />
-        <ChampK3 label="Confirmation" valeur={confirm} changer={poserConfirm} type="password" autocomplete="new-password" required />
+        <h2 slot="headline">Mot de passe</h2>
+        <div class="formulaire">
+          <ChampK3 label="Mot de passe actuel" valeur={actuel} changer={poserActuel} type="password" autocomplete="current-password" required />
+          <ChampK3 label="Nouveau mot de passe" valeur={nouveau} changer={poserNouveau} type="password" autocomplete="new-password" required minLength={10} aide="10 caractères au moins." />
+          <ChampK3 label="Confirmation" valeur={confirm} changer={poserConfirm} type="password" autocomplete="new-password" required />
+        </div>
         <div slot="actions">
           <BoutonK3 type="submit" variant="filled" icone="lock" loading={occupe}>Enregistrer le mot de passe</BoutonK3>
         </div>
@@ -192,50 +196,51 @@ function Amities() {
   };
   const agir = (p: Promise<unknown>) => p.then(() => { recharger(); poserTrouves([]); poserQ(''); }, signaler);
   const ligne = (m: any, actions: ComponentChildren) => (
-    <li key={m.id} class="membre-ligne">
-      <k3-avatar size="sm" name={m.nom || m.identifiant} src={m.avatar ?? ''} status={statutAvatar(m.presence ?? 'offline')} />
-      <span class="deux"><strong>{m.nom || m.identifiant}</strong><small>{m.identifiant}</small></span>
-      <span class="rangee">{actions}</span>
-    </li>
+    <k3-list-item key={m.id}>
+      <k3-avatar slot="leading" size="sm" name={m.nom || m.identifiant} src={m.avatar ?? ''} status={statutAvatar(m.presence ?? 'offline')} />
+      <span slot="headline">{m.nom || m.identifiant}</span>
+      <span slot="supporting">{m.identifiant}</span>
+      <span slot="trailing" class="rangee">{actions}</span>
+    </k3-list-item>
   );
   return (
     <div class="compte-stack">
       <k3-card variant="filled">
-        <span slot="headline">Amis</span>
+        <h2 slot="headline">Amis</h2>
         <ChampK3 label="Chercher un membre" valeur={q} changer={chercher} aide="Identifiant ou nom, deux caractères au moins." />
         {trouves.length > 0 && (
-          <ul class="liste">
+          <k3-list variant="segmented" label="Membres trouvés">
             {trouves.map((m) => ligne(m, <BoutonK3 icone="add" onClick={() => agir(api('POST', 'amis', { identifiant: m.identifiant }))}>Ajouter</BoutonK3>))}
-          </ul>
+          </k3-list>
         )}
       </k3-card>
       {donnees.recues.length > 0 && (
         <k3-card variant="filled">
-          <span slot="headline">Demandes reçues</span>
-          <ul class="liste">
+          <h2 slot="headline">Demandes reçues</h2>
+          <k3-list variant="segmented" label="Demandes reçues">
             {donnees.recues.map((m: any) => ligne(m, (
               <>
                 <BoutonK3 variant="filled" icone="check" onClick={() => agir(api('POST', `amis/${m.id}/accepter`))}>Accepter</BoutonK3>
                 <BoutonK3 icone="close" onClick={() => agir(api('POST', `amis/${m.id}/refuser`))}>Refuser</BoutonK3>
               </>
             )))}
-          </ul>
+          </k3-list>
         </k3-card>
       )}
       {donnees.envoyees.length > 0 && (
         <k3-card variant="filled">
-          <span slot="headline">Demandes envoyées</span>
-          <ul class="liste">
+          <h2 slot="headline">Demandes envoyées</h2>
+          <k3-list variant="segmented" label="Demandes envoyées">
             {donnees.envoyees.map((m: any) => ligne(m, <BoutonK3 icone="close" onClick={() => agir(api('DELETE', `amis/${m.id}`))}>Annuler</BoutonK3>))}
-          </ul>
+          </k3-list>
         </k3-card>
       )}
       <k3-card variant="filled">
-        <span slot="headline">Liste d’amis</span>
+        <h2 slot="headline">Liste d’amis</h2>
         {!donnees.amis.length ? <p class="doux">Aucun ami pour le moment.</p> : (
-          <ul class="liste">
+          <k3-list variant="segmented" label="Amis">
             {donnees.amis.map((m: any) => ligne(m, <BoutonK3 icone="delete" onClick={() => agir(api('DELETE', `amis/${m.id}`))}>Retirer</BoutonK3>))}
-          </ul>
+          </k3-list>
         )}
       </k3-card>
     </div>
@@ -261,29 +266,33 @@ function ListeJeux({ genre, titre }: { genre: 'favori' | 'souhait'; titre: strin
   return (
     <div class="compte-stack">
       <k3-card variant="filled">
-        <span slot="headline">{titre}</span>
+        <h2 slot="headline">{titre}</h2>
         <ChampK3 label="Chercher un jeu" valeur={q} changer={chercher} aide="Titre, deux caractères au moins." />
         {trouves.length > 0 && (
-          <ul class="liste">
+          <k3-list variant="segmented" label="Jeux trouvés">
             {trouves.map((j) => (
-              <li key={j.id} class="membre-ligne">
-                <span class="deux"><strong>{j.titre}</strong><small>{j.systeme_id}{j.annee ? ` · ${j.annee}` : ''}</small></span>
-                <BoutonK3 icone="add" onClick={() => api('POST', 'compte/listes', { jeu: j.id, genre }).then(() => { recharger(); poserTrouves([]); poserQ(''); }, signaler)}>
-                  Ajouter
-                </BoutonK3>
-              </li>
+              <k3-list-item key={j.id}>
+                <span slot="headline">{j.titre}</span>
+                <span slot="supporting">{j.systeme_id}{j.annee ? ` · ${j.annee}` : ''}</span>
+                <span slot="trailing">
+                  <BoutonK3 icone="add" onClick={() => api('POST', 'compte/listes', { jeu: j.id, genre }).then(() => { recharger(); poserTrouves([]); poserQ(''); }, signaler)}>
+                    Ajouter
+                  </BoutonK3>
+                </span>
+              </k3-list-item>
             ))}
-          </ul>
+          </k3-list>
         )}
         {!liste.length ? <p class="doux">Aucun jeu dans cette liste.</p> : (
-          <ul class="liste">
+          <k3-list variant="segmented" label={titre}>
             {liste.map((j: any) => (
-              <li key={j.id} class="membre-ligne">
-                <span class="deux"><strong>{j.titre}</strong><small>{j.systeme_id}{j.annee ? ` · ${j.annee}` : ''}</small></span>
-                <BoutonK3 icone="delete" onClick={() => api('DELETE', `compte/listes/${j.id}/${genre}`).then(recharger, signaler)}>Retirer</BoutonK3>
-              </li>
+              <k3-list-item key={j.id}>
+                <span slot="headline"><a class="lien" href={'#/jeux/' + j.id}>{j.titre}</a></span>
+                <span slot="supporting">{j.systeme_id}{j.annee ? ` · ${j.annee}` : ''}</span>
+                <span slot="trailing"><BoutonK3 icone="delete" onClick={() => api('DELETE', `compte/listes/${j.id}/${genre}`).then(recharger, signaler)}>Retirer</BoutonK3></span>
+              </k3-list-item>
             ))}
-          </ul>
+          </k3-list>
         )}
       </k3-card>
     </div>
@@ -296,18 +305,16 @@ function Membres() {
   if (!donnees) return <Attente />;
   return (
     <k3-card variant="filled">
-      <span slot="headline">Comptes</span>
-      <p class="doux">Chacun crée son compte depuis l’écran de connexion. Désactiver un compte l’inscrit aussi sur la liste noire.</p>
-      <ul class="liste membres">
+      <h2 slot="headline">Comptes</h2>
+      <p class="doux k3-body-medium">Chacun crée son compte depuis l’écran de connexion. Désactiver un compte l’inscrit aussi sur la liste noire.</p>
+      <k3-list variant="segmented" label="Comptes" class="membres">
         {donnees.membres.map((m: any) => (
-          <li key={m.id} class="membre-ligne">
-            <k3-avatar size="sm" name={m.nom || m.identifiant} src={m.avatar ?? ''} status={statutAvatar(m.presence ?? 'offline')} />
-            <span class="deux">
-              <strong>{m.nom || m.identifiant}</strong>
-              <small>{m.identifiant}{m.email ? ` · ${m.email}` : ''} · {ROLES.find((r) => r[0] === m.role)?.[1]}{m.proprietaire ? ' · propriétaire' : ''}{m.actif ? '' : ' · désactivé'}</small>
-            </span>
+          <k3-list-item key={m.id} lines="two">
+            <k3-avatar slot="leading" size="sm" name={m.nom || m.identifiant} src={m.avatar ?? ''} status={statutAvatar(m.presence ?? 'offline')} />
+            <span slot="headline">{m.nom || m.identifiant}</span>
+            <span slot="supporting">{m.identifiant}{m.email ? ` · ${m.email}` : ''} · {ROLES.find((r) => r[0] === m.role)?.[1]}{m.proprietaire ? ' · propriétaire' : ''}{m.actif ? '' : ' · désactivé'}</span>
             {!m.proprietaire && (
-              <span class="rangee">
+              <span slot="trailing" class="rangee actions-membre">
                 <SelectK3 label="Rôle" valeur={m.role} changer={(role) => api('PUT', `membres/${m.id}`, { role }).then(recharger, signaler)} options={ROLES} />
                 <BoutonK3 onClick={() => api('PUT', `membres/${m.id}`, { actif: !m.actif }).then(recharger, signaler)}>
                   {m.actif ? 'Désactiver' : 'Réactiver'}
@@ -319,9 +326,9 @@ function Membres() {
                 )}
               </span>
             )}
-          </li>
+          </k3-list-item>
         ))}
-      </ul>
+      </k3-list>
     </k3-card>
   );
 }
@@ -352,31 +359,31 @@ function ListeNoire() {
         }}
       >
         <k3-card variant="filled">
-          <span slot="headline">Ajouter un blocage</span>
-          <p class="doux">Un e-mail, un pseudo, ou les deux. L’adresse IP n’est jamais affichée : elle est enregistrée sous forme d’empreinte, avec les combinaisons e-mail + pseudo + IP.</p>
-          <ChampK3 label="E-mail" valeur={email} changer={poserEmail} type="email" />
-          <ChampK3 label="Pseudo" valeur={identifiant} changer={poserId} />
-          <ChampK3 label="Motif" valeur={motif} changer={poserMotif} />
+          <h2 slot="headline">Ajouter un blocage</h2>
+          <div class="formulaire">
+            <p class="doux k3-body-medium">Un e-mail, un pseudo, ou les deux. L’adresse IP n’est jamais affichée : elle est enregistrée sous forme d’empreinte, avec les combinaisons e-mail + pseudo + IP.</p>
+            <ChampK3 label="E-mail" valeur={email} changer={poserEmail} type="email" />
+            <ChampK3 label="Pseudo" valeur={identifiant} changer={poserId} />
+            <ChampK3 label="Motif" valeur={motif} changer={poserMotif} />
+          </div>
           <div slot="actions">
             <BoutonK3 type="submit" variant="filled" icone="block">Bloquer</BoutonK3>
           </div>
         </k3-card>
       </form>
       <k3-card variant="filled">
-        <span slot="headline">Entrées</span>
+        <h2 slot="headline">Entrées</h2>
         {!donnees.entrees.length ? <p class="doux">Aucune entrée.</p> : (
-          <ul class="liste">
+          <k3-list variant="segmented" label="Entrées de la liste noire">
             {donnees.entrees.map((e: any) => (
-              <li key={e.id} class="membre-ligne">
-                <Ms nom="block" />
-                <span class="deux">
-                  <strong>{e.ident_norm || e.email_norm || 'Empreinte IP'}</strong>
-                  <small>{[e.email_norm, e.motif, e.ip ? 'IP' : '', e.combo ? 'combo' : ''].filter(Boolean).join(' · ')}</small>
-                </span>
-                <BoutonK3 icone="delete" onClick={() => api('DELETE', `liste-noire/${e.id}`).then(recharger, signaler)}>Retirer</BoutonK3>
-              </li>
+              <k3-list-item key={e.id}>
+                <Ms nom="block" slot="leading" />
+                <span slot="headline">{e.ident_norm || e.email_norm || 'Empreinte IP'}</span>
+                <span slot="supporting">{[e.email_norm, e.motif, e.ip ? 'IP' : '', e.combo ? 'combo' : ''].filter(Boolean).join(' · ')}</span>
+                <span slot="trailing"><BoutonK3 icone="delete" onClick={() => api('DELETE', `liste-noire/${e.id}`).then(recharger, signaler)}>Retirer</BoutonK3></span>
+              </k3-list-item>
             ))}
-          </ul>
+          </k3-list>
         )}
       </k3-card>
     </div>

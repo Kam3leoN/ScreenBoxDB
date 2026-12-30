@@ -18,6 +18,8 @@ Source : `migrations/*.sql`. Une migration appliquée ne se modifie plus.
 | `journal` | Avant / après, annulable |
 | `usage`, `essais` | Quotas et anti-force brute |
 | `medias_systemes` | Médias d’un système (logo, wheel, bezel, boîte…) |
+| `genres` | Genres (`id` = identifiant du catalogue de référence) : parent, principal, code, noms en 6 langues, `cles`, `jeux_recenses` |
+| `medias_genres` | Pictogramme, logos (PNG, SVG), fond et fond réduit d’un genre, fichier dans `objets` |
 | `membres` | Comptes : admin, premium, membre ; e-mail, bio, avatar, présence, empreinte d’IP |
 | `amities` | Demandes et liens d’amitié entre membres |
 | `listes_membre` | Favoris et souhaits de jeux d’un membre |
@@ -38,9 +40,16 @@ Les tables de rôles (`fabricants`, `developpeurs`, `editeurs`) et le catalogue 
 - `poser(fiche)` : seul chemin d’écriture d’un jeu.
 - `assurer_fabricant` / `assurer_developpeur` / `assurer_editeur` : crée ou retrouve par `nom_norm`.
 - `annuler(ids, lot, auteur)` : remet l’état d’avant, y compris les sociétés.
+- `objet_utilise(sha1)` : vrai si un média (jeu, société, système, genre) ou un avatar pointe encore sur l’objet.
+
+## Genres
+
+`jeux.genre` reste un texte libre. `genres.cles` (tenu par un déclencheur) rassemble les noms normalisés dans toutes les langues : une fiche « Platform » compte pour Plateforme (n° 7). Le parent d’un sous-genre est son genre principal (`parent_id`).
 
 ## Orphelins
 
-Un objet sans média de jeu, média de société, média de système ni avatar de membre passe en corbeille (`orphelin`). Purge après 30 jours, ou tout de suite si l’admin vide la corbeille.
+Un objet sans média de jeu, de société, de système, de genre ni avatar de membre passe en corbeille (`orphelin`). Purge après 30 jours, ou tout de suite si l’admin vide la corbeille.
 
-La migration `007_profil_listes_noir.sql` n’est pas encore appliquée en production.
+Migrations `001` à `009` appliquées en production (voir `ETAT.md`).
+
+`003`, `004` et `008` n’ont changé que dans leurs commentaires depuis leur application : `npm run migrer` reconnaît leur ancienne empreinte, vérifie que leur SQL est identique et enregistre la nouvelle (`scripts/migrations-retouchees.ts`). Toute autre retouche reste refusée.

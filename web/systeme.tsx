@@ -2,7 +2,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { adresseMediaSysteme, api, compte, nomRegion, octets, pluriel, REGIONS, TYPES_SYSTEME, useApi } from './api';
 import { annoncer, Attente, Bouton, Champ, Choix, confirmerSuppression, Dialogue, Icone, Panne, signaler, Vide, Zone } from './composants';
-import { Entete } from './pages';
+import { Entete } from './chrome';
 
 const GROUPES: [string, string[]][] = [
   ['Logos', ['logo', 'logo-mono', 'logo-blanc', 'logo-noir', 'icone']],
@@ -60,8 +60,8 @@ async function envoyer(systeme: string, fichier: File, type: string, region: str
 export function FicheSysteme({ id }: { id: string }) {
   const { donnees, erreur, recharger } = useApi(`systemes/${id}`);
   const [edit, ouvrir] = useState(false);
-  if (erreur) return <Panne erreur={erreur} recharger={recharger} />;
-  if (!donnees) return <><Entete titre="Système" /><Attente /></>;
+  if (erreur) return <><Entete titre="Système" retour="#/systemes" /><Panne erreur={erreur} recharger={recharger} /></>;
+  if (!donnees) return <><Entete titre="Système" retour="#/systemes" /><Attente /></>;
   const s = donnees.fiche;
   const medias: any[] = s.medias ?? [];
   const logo = medias.find((m) => m.type === 'logo' && m.format !== 'ai') ?? medias.find((m) => m.type === 'wheel');
@@ -69,22 +69,23 @@ export function FicheSysteme({ id }: { id: string }) {
   const tate = medias.some((m) => m.type === 'bezel-tate');
   return (
     <>
-      <Entete titre={s.nom}>
-        <Bouton href="#/systemes">Retour</Bouton>
+      <Entete titre={s.nom} retour="#/systemes" sousTitre={[s.fabricant, s.annee].filter(Boolean).join(' · ') || undefined}>
+        <Bouton icone="sports_esports" href={'#/jeux?systeme=' + s.id} disabled={!s.jeux}>Voir les jeux</Bouton>
         {compte.role === 'admin' && <Bouton genre="plein" icone="edit" onClick={() => ouvrir(true)}>Modifier</Bouton>}
       </Entete>
-      <div class="fiche-systeme">
-        <section class="carte systeme-tete">
+      <div class="k3-layout-grid">
+        <k3-card variant="filled" class="k3-col-full">
+          <div class="systeme-tete">
           {wheel && logo ? (
             <div class="wheel-pack" title="Aperçu wheel + logo">
               <img class="wheel-fond" src={adresseMediaSysteme(wheel.id)} alt="" />
               {logo.format !== 'svg' && <img class="wheel-logo" src={adresseMediaSysteme(logo.id)} alt="" />}
             </div>
           ) : logo && logo.format !== 'ai' ? <img class="systeme-logo" src={adresseMediaSysteme(logo.id)} alt="" /> : null}
-          <div>
-            <p class="doux">{[s.fabricant, s.categorie, s.annee].filter(Boolean).join(' · ')}</p>
-            <p>{pluriel(s.jeux ?? 0, 'jeu', 'jeux')} · identifiant {s.id}</p>
-            {s.alias?.length ? <p class="doux">Aussi : {s.alias.join(', ')}</p> : null}
+          <div class="pile">
+            <p class="k3-title-medium">{[s.fabricant, s.categorie, s.annee].filter(Boolean).join(' · ')}</p>
+            <p class="k3-body-medium">{pluriel(s.jeux ?? 0, 'jeu', 'jeux')} · identifiant {s.id}</p>
+            {s.alias?.length ? <p class="k3-body-medium doux">Aussi : {s.alias.join(', ')}</p> : null}
             {s.lanceurs && Object.keys(s.lanceurs).length ? (
               <ul class="lanceurs">
                 {Object.entries(s.lanceurs as Record<string, string[]>).map(([nom, valeurs]) => (
@@ -93,10 +94,11 @@ export function FicheSysteme({ id }: { id: string }) {
               </ul>
             ) : null}
           </div>
-        </section>
+          </div>
+        </k3-card>
         {GROUPES.map(([titre, types]) => (
-          <section class="carte" key={titre}>
-            <h2>{titre}</h2>
+          <k3-card variant="filled" class="demi" key={titre}>
+            <h2 slot="headline">{titre}</h2>
             <ul class="galerie">
               {types.map((type) => {
                 const lot = medias.filter((m) => m.type === type);
@@ -104,15 +106,15 @@ export function FicheSysteme({ id }: { id: string }) {
                 return (
                   <li key={type}>
                     <div class="media-slot">
-                      <strong>{TYPES_SYSTEME[type]}</strong>
-                      {indispo && !lot.length ? <small>Non disponible pour ce système</small> : null}
+                      <strong class="k3-title-small">{TYPES_SYSTEME[type]}</strong>
+                      {indispo && !lot.length ? <small class="k3-body-small doux">Non disponible pour ce système</small> : null}
                       {lot.map((m) => (
                         <figure key={m.id}>
                           {m.format === 'mp4' || m.format === 'webm' ? <Icone nom="movie" taille={36} />
                             : m.format === 'pdf' || m.format === 'ai' ? <Icone nom="description" taille={36} />
                             : <img src={adresseMediaSysteme(m.id)} alt="" />}
                           <figcaption>
-                            <small>{nomRegion(m.region)}{m.variante ? ` · ${m.variante}` : ''} · {m.format} · {octets(m.taille)}</small>
+                            <small class="k3-body-small doux">{nomRegion(m.region)}{m.variante ? ` · ${m.variante}` : ''} · {m.format} · {octets(m.taille)}</small>
                             {compte.role === 'admin' && <Bouton genre="texte" icone="delete" onClick={async () => {
                               if (await confirmerSuppression(TYPES_SYSTEME[type] ?? type, 'Le fichier partira en corbeille.'))
                                 api('DELETE', `medias-systemes/${m.id}`).then(recharger, signaler);
@@ -126,7 +128,7 @@ export function FicheSysteme({ id }: { id: string }) {
               })}
             </ul>
             {compte.role === 'admin' && <AjoutMedia systeme={id} types={types} recharger={recharger} />}
-          </section>
+          </k3-card>
         ))}
       </div>
       {edit && <EditerSysteme s={s} fermer={(c) => (ouvrir(false), c && recharger())} />}
@@ -147,7 +149,7 @@ function AjoutMedia({ systeme, types, recharger }: { systeme: string; types: str
         <Choix nom="Région" valeur={region} changer={poserRegion} options={optionsRegions(region)} />
         <Champ nom="Variante" valeur={variante} changer={poserVariante} aide="Facultatif : carbon, steel, 32x32…" />
       </div>
-      <p class="doux">PNG pour tout le monde. SVG et AI : admin et premium. Plusieurs fonds, icônes ou wheels possibles via la variante.</p>
+      <p class="k3-body-small doux">PNG pour tout le monde. SVG et AI : admin et premium. Plusieurs fonds, icônes ou wheels possibles via la variante.</p>
       <input ref={champ} type="file" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,video/mp4,video/webm,application/pdf,.ai,.svg"
         onChange={(e) => {
           const f = [...(e.currentTarget.files ?? [])];

@@ -1,6 +1,6 @@
-.env*
 android
 docs
+donnees
 tests
 sauvegarde
 dist

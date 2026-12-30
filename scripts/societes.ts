@@ -12,11 +12,12 @@ import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s
 import { ouvrirPg } from '../serveur/bd.js';
 import { FORMATS, reconnaitre } from '../serveur/modeles.js';
 import {
-  ALPHAS_SS, aliasCompagnie, choisirCompagnie, lireCatalogueCompagnies, lireDernierePage, lireFicheCompagnie, lireListeCompagnies,
-  LOGO_MAX, ORIGINE_PAGES, sansSociete, UA_SS, urlAutorisee, urlLogoCompagnie,
+  ALPHAS, aliasCompagnie, choisirCompagnie, creerSource, lireCatalogueCompagnies, lireDernierePage, lireFicheCompagnie, lireListeCompagnies,
+  LOGO_MAX, sansSociete, UA_CATALOGUE, urlAutorisee, urlLogoCompagnie,
 } from '../serveur/catalogue-source.js';
 import { env } from './env.js';
 
+const source = creerSource(env.SOURCE_CATALOGUE);
 const GENRES = ['fabricants', 'developpeurs', 'editeurs'] as const;
 const PRUDENT = process.argv.includes('--prudent');
 const RYTHME = PRUDENT ? 2500 : 1100;
@@ -44,17 +45,17 @@ function ecrireReprise(alpha: string, page: number) {
 async function prendre(url: string, init: RequestInit = {}, suite = 0): Promise<Response> {
   if (suite > 3) throw new Error('Trop de redirections.');
   const cible = new URL(url);
-  if (!urlAutorisee(cible)) throw new Error('Hôte refusé.');
+  if (!urlAutorisee(source, cible)) throw new Error('Hôte refusé.');
   const r = await fetch(cible, {
     ...init,
     redirect: 'manual',
-    headers: { 'User-Agent': UA_SS, Accept: '*/*', ...(init.headers ?? {}) },
+    headers: { 'User-Agent': UA_CATALOGUE, Accept: '*/*', ...(init.headers ?? {}) },
   });
   if (r.status >= 300 && r.status < 400) {
     const loc = r.headers.get('location');
     if (!loc) throw new Error('Redirection sans adresse.');
     const next = new URL(loc, cible);
-    if (!urlAutorisee(next)) throw new Error('Redirection hors liste.');
+    if (!urlAutorisee(source, next)) throw new Error('Redirection hors liste.');
     return prendre(next.href, init, suite + 1);
   }
   return r;
@@ -88,14 +89,14 @@ const s3 = new S3Client({
   credentials: { accessKeyId: env.AWS_ACCESS_KEY_ID ?? '', secretAccessKey: env.AWS_SECRET_ACCESS_KEY ?? '' },
 });
 
-async function poserLogo(genre: string, societe: number, type: 'logo' | 'logo-mono', ss: number, media: string) {
+async function poserLogo(genre: string, societe: number, type: 'logo' | 'logo-mono', idCatalogue: number, media: string) {
   const [deja] = await bd.q(
     `select 1 from medias_societes m join objets o using (sha1)
       where m.genre = $1 and m.societe_id = $2 and m.type = $3 and o.pret`,
     [genre, societe, type],
   );
   if (deja) return false;
-  const r = await prendre(urlLogoCompagnie(ss, media === 'logo' ? 'wheel' : 'logo-monochrome'));
+  const r = await prendre(urlLogoCompagnie(source, idCatalogue, media === 'logo' ? 'wheel' : 'logo-monochrome'));
   if (!r.ok) return false;
   const buf = new Uint8Array(await r.arrayBuffer());
   if (!buf.length || buf.length > LOGO_MAX) return false;
@@ -141,15 +142,15 @@ const bilan = { pages: 0, catalogue: 0, vus: 0, relies: 0, ignores: 0, logos: 0,
 try {
   const reprise = !ROLES ? lireReprise() : null;
   let saute = !!reprise;
-  if (!ROLES) for (const alpha of ALPHAS_SS) {
+  if (!ROLES) for (const alpha of ALPHAS) {
     if (saute && reprise && alpha !== reprise.alpha) continue;
     await pause(RYTHME);
-    const premiere = await html(`${ORIGINE_PAGES}/companies.php?alpha=${alpha}&numpage=0`);
+    const premiere = await html(`${source.origine}/companies.php?alpha=${alpha}&numpage=0`);
     const derniere = lireDernierePage(premiere, 'companies');
     const pages: { n: number; html: string }[] = [{ n: 0, html: premiere }];
     for (let n = 1; n <= derniere; n++) {
       await pause(RYTHME);
-      pages.push({ n, html: await html(`${ORIGINE_PAGES}/companies.php?alpha=${alpha}&numpage=${n}`) });
+      pages.push({ n, html: await html(`${source.origine}/companies.php?alpha=${alpha}&numpage=${n}`) });
     }
     for (const { n, html: page } of pages) {
       if (saute && reprise && alpha === reprise.alpha && n <= reprise.page) continue;
@@ -232,7 +233,7 @@ try {
         if (!choix) {
           for (const nom of cles) {
             await pause(RYTHME);
-            const page = await html(`${ORIGINE_PAGES}/companies.php?numpage=0&action=newrecherchecompagnie`, {
+            const page = await html(`${source.origine}/companies.php?numpage=0&action=newrecherchecompagnie`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
               body: new URLSearchParams({ recherchecompagnie: nom }).toString(),
@@ -251,7 +252,7 @@ try {
           : null;
         if (!fiche) {
           await pause(RYTHME);
-          fiche = lireFicheCompagnie(await html(`${ORIGINE_PAGES}/companieinfos.php?companyid=${choix.id}`), choix.id);
+          fiche = lireFicheCompagnie(await html(`${source.origine}/companieinfos.php?companyid=${choix.id}`), choix.id);
         }
         try {
           await bd.q(

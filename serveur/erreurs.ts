@@ -27,6 +27,9 @@ export function traduire(e: unknown): ErreurApi {
   if (code === '23503') return conflit('Le système de cette fiche n’existe plus.');
   if (code === '23505') return conflit('Cet élément existe déjà.');
   if (code.startsWith('22')) return demande('Valeur refusée.');
+  // Table, colonne ou fonction absente : le code est en ligne avant sa migration.
+  if (code === '42P01' || code === '42703' || code === '42883')
+    return new ErreurApi(503, 'Base à mettre à jour : appliquez les migrations (npm run migrer).', 'SBDB-MIGRATION');
   // Plus de place : la base refuse d'écrire mais continue de lire.
   if (code === '53100') return limite('Limite gratuite de la base atteinte. Supprimez des fiches.');
   if (

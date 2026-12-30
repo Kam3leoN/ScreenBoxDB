@@ -34,7 +34,8 @@ export function useRoute(): Route {
         history.replaceState(null, '', voulu);
       }
       const page = (h: string) => h.split('?')[0];
-      if (page(actuel) !== page(voulu)) scrollTo(0, 0);
+      // La page défile dans #defilement (sous la barre d'application), pas dans la fenêtre.
+      if (page(actuel) !== page(voulu)) document.getElementById('defilement')?.scrollTo(0, 0);
       actuel = voulu;
       poser(lire());
     };

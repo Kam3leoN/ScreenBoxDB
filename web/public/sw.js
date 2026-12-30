@@ -1,5 +1,5 @@
 // Garde la coquille de l'application pour qu'elle s'ouvre hors ligne. Jamais les données ni les médias.
-const CACHE = 'sbdb-5';
+const CACHE = 'sbdb-6';
 const COQUILLE = ['/', '/manifest.webmanifest', '/icones/icone.svg', '/icones/icone-192.png'];
 
 self.addEventListener('install', (e) => {

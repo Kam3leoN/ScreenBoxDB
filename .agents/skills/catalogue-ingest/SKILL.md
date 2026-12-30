@@ -14,7 +14,7 @@ description: Enrich ScreenBox DB company records from allowed HTML pages. Use wh
 
 ## Réseau
 
-- Hôtes : uniquement ceux de `HOTES_SS` dans `serveur/catalogue-source.ts`.
+- Adresse du catalogue : `SOURCE_CATALOGUE` dans `.env.local`, jamais dans le dépôt. Hôtes : ceux de `creerSource` (`serveur/catalogue-source.ts`) seulement.
 - Refuser toute redirection hors de ces hôtes.
 - User-Agent `ScreenBoxDB/1.0`. Au moins 1 s entre deux appels.
 - Identifiants développeur : variables d’environnement ou fichier local hors Git. Ne jamais les journaliser.

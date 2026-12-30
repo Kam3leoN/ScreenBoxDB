@@ -29,7 +29,7 @@ for (const largeur of [1440, 390, 360]) {
   await prendre('accueil', true);
   await aller('#/jeux');
   await prendre('jeux');
-  for (const n of [1, 2]) await page.locator('.liste .coche').nth(n).click();
+  for (const n of [0, 1]) await page.locator('k3-list-item .coche-ligne k3-checkbox').nth(n).click();
   await prendre('jeux-selection');
   await aller('#/jeux/1');
   await page.locator('.galerie img').first().waitFor();
@@ -42,9 +42,13 @@ for (const largeur of [1440, 390, 360]) {
   await page.keyboard.press('Escape');
   await aller('#/systemes');
   await prendre('systemes');
-  await page.locator('.grille-systemes button').first().click();
+  await page.locator('.grille-cartes .lien-carte').first().click();
+  await page.waitForLoadState('networkidle');
   await prendre('systeme');
-  await page.keyboard.press('Escape');
+  await aller('#/genres');
+  await prendre('genres');
+  await aller('#/genres/10');
+  await prendre('genre', true);
   await aller('#/journal');
   await prendre('journal');
   await aller('#/donnees');

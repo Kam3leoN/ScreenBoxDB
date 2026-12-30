@@ -6,6 +6,7 @@ import { type Config, LIMITES } from './config.js';
 import { type Auteur, Ecriture, lireFiche } from './ecriture.js';
 import { demande, ErreurApi, inconnu, traduire } from './erreurs.js';
 import { Garde } from './garde.js';
+import * as genres from './genres.js';
 import * as lecture from './lecture.js';
 import * as m from './modeles.js';
 import { egal, hacherMotDePasse, type Session, Sessions, verifierMotDePasse } from './securite.js';
@@ -128,6 +129,7 @@ export function creerApp(d: Dependances) {
     if (page === 'mediaJeu') return media(r, p);
     if (page === 'mediaSociete') return mediaSociete(r, p);
     if (page === 'mediaSysteme') return mediaSysteme(r, p);
+    if (page === 'mediaGenre') return mediaGenre(r, p);
 
     await garde.verifierMois();
     const rendre = (texte: string, type: string, entetes: Record<string, string>) => {
@@ -156,6 +158,23 @@ export function creerApp(d: Dependances) {
         if (!/^\d{1,9}$/.test(id)) throw demande('id doit être un nombre.');
         const genre = ({ fabricantInfos: 'fabricants', developpeurInfos: 'developpeurs', editeurInfos: 'editeurs' } as const)[page];
         return rendre(JSON.stringify(await lecture.societeInfos(bd, genre, Number(id), config.adresse)), JSONT, long);
+      }
+      case 'genresListe': {
+        const liste = (await genres.listeGenres(bd)).map((g) => genres.publierGenre(g, config.adresse));
+        return rendre(JSON.stringify({ header: lecture.enTete, response: { genres: liste } }), JSONT, long);
+      }
+      case 'genreInfos': {
+        const id = p.get('id') ?? p.get('genreid') ?? '';
+        if (!/^\d{1,9}$/.test(id)) throw demande('id doit être un nombre.');
+        const f = await genres.ficheGenre(bd, Number(id));
+        const genre = {
+          ...genres.publierGenre(f.fiche, config.adresse),
+          parent: f.fiche.parent_id ? { id: String(f.fiche.parent_id), text: f.fiche.parent_nom ?? '' } : null,
+          sousgenres: f.sousGenres.map((g) => genres.publierGenre(g, config.adresse)),
+          systemes: f.systemes.map((s) => ({ id: s.id, text: s.nom, jeux: String(s.jeux) })),
+          jeux_liste: f.jeux.map((j) => ({ id: String(j.id), titre: j.titre, systeme: { id: j.systeme, text: j.systeme_nom }, annee: j.annee === null ? '' : String(j.annee) })),
+        };
+        return rendre(JSON.stringify({ header: lecture.enTete, response: { genre } }), JSONT, long);
       }
       case 'manifest':
         return rendre(JSON.stringify(await lecture.manifeste(bd, p, config.adresse)), JSONT, long);
@@ -281,6 +300,52 @@ export function creerApp(d: Dependances) {
       ETag: etag,
     };
     if (o.format === 'svg') entetes['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:";
+    if (r.headers.get('if-none-match') === etag) {
+      garde.compter(0);
+      return new Response(null, { status: 304, headers: entetes });
+    }
+    if (r.method === 'HEAD') {
+      garde.compter(0);
+      return new Response(null, { headers: { ...entetes, 'Content-Length': String(o.taille) } });
+    }
+    await garde.verifierMois(o.taille);
+    const l = await stockage.lire(o.cle);
+    garde.compter(l.taille || o.taille);
+    if (l.taille) entetes['Content-Length'] = String(l.taille);
+    return new Response(l.corps, { status: 200, headers: entetes });
+  }
+
+  async function mediaGenre(r: Request, p: URLSearchParams): Promise<Response> {
+    const id = p.get('media') ?? '';
+    if (!/^\d{1,9}$/.test(id)) throw demande('media doit être un nombre.');
+    await garde.verifierMois();
+    const [o] = await bd.q(
+      `select o.cle, o.mime, o.taille, o.sha1, o.format, m.type from medias_genres m join objets o using (sha1)
+        where m.id = $1 and o.pret`,
+      [Number(id)],
+    );
+    if (!o) throw inconnu('Média inconnu.');
+    // Comme pour les systèmes : le vectoriel est réservé aux membres premium et à l'admin.
+    const vectoriel = o.format === 'svg';
+    if (vectoriel) {
+      const session = sessions.lire(r.headers.get('cookie'), maintenant());
+      const [m] = session
+        ? await bd.q('select role, actif, session_gen from membres where id = $1', [session.membre])
+        : [];
+      if (!m?.actif || m.session_gen !== session?.gen || (m.role !== 'admin' && m.role !== 'premium'))
+        throw new ErreurApi(403, 'Fichier réservé aux membres premium.', 'SBDB-ACCES');
+    }
+    const etag = `"${o.sha1}"`;
+    const entetes: Record<string, string> = {
+      ...SURETE,
+      ...CORS,
+      'Content-Type': o.mime,
+      'Content-Disposition': `inline; filename="genre-${o.type}-${id}.${o.format}"`,
+      'Cache-Control': vectoriel ? 'private, no-store' : 'public, max-age=31536000, s-maxage=31536000, immutable',
+      'Vercel-Cache-Tag': `media-genre-${id}`,
+      ETag: etag,
+    };
+    if (vectoriel) entetes['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:";
     if (r.headers.get('if-none-match') === etag) {
       garde.compter(0);
       return new Response(null, { status: 304, headers: entetes });
@@ -479,7 +544,7 @@ export function creerApp(d: Dependances) {
       cas === 'GET fabricants' || /^GET fabricants\/\d{1,9}$/.test(cas) ||
       cas === 'GET developpeurs' || /^GET developpeurs\/\d{1,9}$/.test(cas) ||
       cas === 'GET editeurs' || /^GET editeurs\/\d{1,9}$/.test(cas) ||
-      cas === 'GET roms' || cas === 'GET genres';
+      cas === 'GET roms' || cas === 'GET genres' || /^GET genres\/\d{1,9}$/.test(cas);
     const membreLibre =
       cas === 'POST deconnexion' || cas === 'GET compte' || cas === 'POST compte/motdepasse' ||
       cas === 'PUT compte' || cas === 'POST compte/avatar' || cas === 'GET compte/listes' ||
@@ -682,7 +747,7 @@ export function creerApp(d: Dependances) {
       case 'GET tableau': {
         if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
         const menage = await ecriture.menage().catch(() => null);
-        const [[n], parSysteme, recents, e] = await Promise.all([
+        const [[n], parSysteme, recents, e, nGenres] = await Promise.all([
           bd.q(`select (select count(*) from jeux)::int as jeux, (select count(*) from systemes)::int as systemes,
                   (select count(*) from fabricants)::int as fabricants, (select count(*) from developpeurs)::int as developpeurs,
                   (select count(*) from editeurs)::int as editeurs, (select count(*) from compagnies)::int as compagnies,
@@ -696,8 +761,9 @@ export function creerApp(d: Dependances) {
                  group by s.id order by jeux desc, s.nom limit 8`),
           bd.q(`${LISTE} order by j.maj desc limit 6`),
           etat(),
+          bd.q('select count(*)::int as n from genres').then((x) => x[0]!.n as number, () => null),
         ]);
-        return json({ nombres: n, parSysteme, recents, etat: e, menage });
+        return json({ nombres: { ...n, genres: nGenres }, parSysteme, recents, etat: e, menage });
       }
       case 'GET fabricants':
       case 'GET developpeurs':
@@ -726,12 +792,10 @@ export function creerApp(d: Dependances) {
       case 'POST developpeurs':
       case 'POST editeurs':
         return fini(await ecriture.enregistrerSociete(chemin as lecture.GenreSociete, await corps(r, m.Societe), null, auteur), 201);
-      case 'GET genres': {
-        const genres = await bd.q(
-          `select j.genre as nom, count(*)::int as jeux from jeux j
-            where j.genre <> '' group by j.genre order by jeux desc, j.genre`,
-        );
-        return json({ genres });
+      case 'GET genres':
+        {
+        const [liste, libres] = await Promise.all([genres.listeGenres(bd), genres.genresLibres(bd)]);
+        return json({ genres: liste, langues: genres.LANGUES_GENRE, libres });
       }
       case 'GET systemes':
         return json({
@@ -871,6 +935,8 @@ export function creerApp(d: Dependances) {
         return json(n);
       }
     }
+    const genreVu = /^genres\/(\d{1,9})$/.exec(chemin);
+    if (genreVu && r.method === 'GET') return json(await genres.ficheGenre(bd, Number(genreVu[1])));
     const mediaSys = /^medias-systemes\/(\d{1,9})$/.exec(chemin);
     if (mediaSys && r.method === 'DELETE') {
       if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
@@ -1045,24 +1111,31 @@ export function creerApp(d: Dependances) {
     const filtreLangue = (d: number) => `($${d} = '' or exists (select 1 from roms r where r.jeu_id = j.id and (
         ($${d} = 'multi' and cardinality(r.langues) > 1) or ($${d} = 'mono' and cardinality(r.langues) = 1)
         or ($${d} = 'sans' and cardinality(r.langues) = 0) or ($${d} <> 'multi' and $${d} <> 'mono' and $${d} <> 'sans' and $${d} = any(r.langues)))))`;
+    const genreTexte = (p.get('genre') ?? '').slice(0, 200);
+    const genreId = /^\d{1,9}$/.test(genreTexte) ? Number(genreTexte) : 0;
+    const genre = genreId ? await genres.clesGenre(bd, genreId) : null;
+    if (genreId && !genre) throw inconnu('Genre inconnu.');
     const base = (d: number, l: number, g: number) => `where ($1 = '' or ${CHERCHE_ADMIN}) and ($2 = '' or j.systeme_id = $2)
       and ($3 <> 'texte' or not exists (select 1 from textes t where t.jeu_id = j.id))
       and ($3 in ('', 'texte') or not exists (select 1 from medias m where m.jeu_id = j.id and m.type = $3))
       and ($4 = '' or j.developpeur_id = nullif($4, '')::integer) and ($5 = '' or j.editeur_id = nullif($5, '')::integer)
-      and ($${g} = '' or j.genre = $${g})
+      and ($${g} = '' or j.genre = $${g}) and ($${g + 1}::text[] is null or normaliser(j.genre) = any($${g + 1}::text[]))
       and ${filtreDump(d)} and ${filtreLangue(l)}`;
     const ouBase = base(7, 8, 9);
     const ouLettres = base(6, 7, 8);
     const ou = `${ouBase} and ${filtreAlpha('j.titre_norm', 6)}`;
     const nombre = (n: string) => (/^\d{1,9}$/.test(p.get(n) ?? '') ? p.get(n)! : '');
-    const params = [m.cle(texte) ? texte : '', (p.get('systeme') ?? '').slice(0, 64), manque.slice(0, 40), nombre('developpeur'), nombre('editeur'), alphaDe(p), dump, langue, (p.get('genre') ?? '').slice(0, 200)];
+    const params = [m.cle(texte) ? texte : '', (p.get('systeme') ?? '').slice(0, 64), manque.slice(0, 40), nombre('developpeur'), nombre('editeur'), alphaDe(p), dump, langue, genreId ? '' : genreTexte, genre?.cles ?? null];
     const ordre = tri ? `${tri} ${sens} nulls last, j.id` : texte ? lecture.PERTINENCE : 'j.titre_norm, j.id';
     const [jeux, [n], lettres] = await Promise.all([
       bd.q(`${LISTE} ${ou} order by ${ordre} limit ${taille} offset ${(page - 1) * taille}`, params),
       bd.q(`select count(*)::int as n from jeux j ${ou}`, params),
-      comptesLettres('from jeux j', ouLettres, [params[0], params[1], params[2], params[3], params[4], dump, langue, params[8]], 'j.titre_norm'),
+      comptesLettres('from jeux j', ouLettres, [params[0], params[1], params[2], params[3], params[4], dump, langue, params[8], params[9]], 'j.titre_norm'),
     ]);
-    return json({ jeux, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), lettres });
+    return json({
+      jeux, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), lettres,
+      genre: genre ? { id: genreId, nom: genre.nom } : null,
+    });
   }
   const CHERCHE_ADMIN = `(normaliser($1) <> '' and ${lecture.CHERCHE})`;
 

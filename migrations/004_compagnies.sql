@@ -1,4 +1,4 @@
--- Catalogue ScreenScraper des compagnies, logos, fiches et annulation.
+-- Catalogue externe des compagnies : logos, fiches et annulation.
 -- Les fabricants / développeurs / éditeurs restent les rôles liés à cette base.
 
 create table compagnies (

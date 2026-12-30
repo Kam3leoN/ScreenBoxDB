@@ -6,19 +6,20 @@
     <title>ScreenBox DB</title>
     <meta name="description" content="Administration de la base de fiches de ScreenBox." />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#14110f" />
+    <meta name="theme-color" content="#0c0e12" />
     <meta name="color-scheme" content="dark" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icones/icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icones/icone-192.png" />
     <style>
-      html, body { margin: 0; min-height: 100dvh; background: #14110f; color: #f4ebe6; }
+      /* Couleurs du thème k3ui (graine #0099ff, tonal spot, sombre) avant le chargement du script. */
+      html, body { margin: 0; min-height: 100dvh; background: #0c0e12; color: #e1e5ef; }
       #chargement {
         min-height: 100dvh; display: grid; place-items: center; gap: 20px; text-align: center;
         font: 650 1.15rem/1.4 'Google Sans Flex', sans-serif;
       }
       #chargement i {
-        display: block; width: 72px; height: 72px; margin: 0 auto 16px; background: #ffb59a;
+        display: block; width: 72px; height: 72px; margin: 0 auto 16px; background: #afc9eb;
         animation: morph 1.8s cubic-bezier(0.18, 1.7, 0.32, 1) infinite;
       }
       @keyframes morph {

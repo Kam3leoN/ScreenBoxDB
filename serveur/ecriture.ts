@@ -323,6 +323,9 @@ export class Ecriture {
         await tx.q(
           `delete from medias_systemes where sha1 in (select sha1 from objets where not pret and cree < now() - interval '1 day')`,
         );
+        await tx.q(
+          `delete from medias_genres where sha1 in (select sha1 from objets where not pret and cree < now() - interval '1 day')`,
+        );
         const partis = await tx.q(
           `delete from objets where sha1 in (
              select sha1 from objets where orphelin <= now() - make_interval(days => $1) and (pret or cree < now() - interval '1 day' or $1 = 0)

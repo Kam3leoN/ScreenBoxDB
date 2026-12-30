@@ -1,6 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { LIMITES, lireConfig } from '../serveur/config.js';
-import { banc, fiche, png, sha1, SNES } from './outils.js';
+import { type Banc, banc as creerBanc, fiche, png, sha1, SNES } from './outils.js';
+
+// Une base embarquée par cas : chacune est libérée à la fin du cas.
+const ouverts: Banc[] = [];
+const banc = async (...a: Parameters<typeof creerBanc>) => {
+  const b = await creerBanc(...a);
+  ouverts.push(b);
+  return b;
+};
+afterEach(async () => {
+  for (const b of ouverts.splice(0)) await b.fermer();
+});
 
 const MESSAGE = 'Limite gratuite du mois atteinte. Réessayez le mois prochain.';
 

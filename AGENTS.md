@@ -8,9 +8,10 @@ Lire ce fichier. CDC / SCHEMA / API / SECURITE seulement si la tâche le demande
 
 - `serveur/` seul parle à Postgres et au bucket. `web/` → `/api/admin`. `api/index.ts` = porte Vercel.
 - Entrée HTTP : Zod (`serveur/modeles.ts`). SQL paramétré. Tables : liste fermée.
-- Migration appliquée : ne plus la modifier.
+- Migration appliquée : ne plus la modifier. Exception vérifiée : commentaires seuls, via `scripts/migrations-retouchees.ts`.
 - Secrets : `.env.local` / Vercel. Jamais dans le code, journaux, skills, réponses.
 - Pas de ROM / ISO / BIOS. Import = empreintes seulement.
+- Catalogue externe : ni son nom ni ses adresses dans le dépôt, l’interface ou la base. Adresse : `SOURCE_CATALOGUE` dans `.env.local`. Garde : `tests/neutralite.test.ts`.
 - Ne pas déclarer un test réussi sans l’avoir exécuté.
 
 Tests : `npm test` · `npm run typecheck`. Statuts : `PASS` · `FAIL` · `NOT RUN` · `MANUAL REQUIRED`.
