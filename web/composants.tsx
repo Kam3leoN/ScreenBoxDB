@@ -99,16 +99,28 @@ export function Dialogue({ titre, fermer, children, large }: { titre: string; fe
   useEffect(() => {
     const d = ref.current as (HTMLElement & { show?: () => Promise<boolean>; hide?: () => Promise<boolean> }) | null;
     if (!d) return;
-    void d.show?.();
-    const close = () => fermerRef.current();
+    let stop = false;
+    let clos = false;
+    const close = () => {
+      if (stop || clos) return;
+      clos = true;
+      fermerRef.current();
+    };
     d.addEventListener('k3-close-end', close);
+    d.addEventListener('k3-close', close);
+    void customElements.whenDefined('k3-dialog').then(() => {
+      if (!stop) return d.show?.();
+    });
     return () => {
+      stop = true;
       d.removeEventListener('k3-close-end', close);
+      d.removeEventListener('k3-close', close);
       void d.hide?.();
     };
   }, []);
   return (
-    <k3-dialog ref={ref} headline={titre.replace(/ ([?!:;»])/g, '\u00a0$1')} size={large ? 'large' : 'standard'} close-action={false}>
+    <k3-dialog ref={ref} size={large ? 'large' : 'standard'} close-action={false}>
+      <span slot="headline">{titre.replace(/ ([?!:;»])/g, '\u00a0$1')}</span>
       <div class="dialogue">{children}</div>
     </k3-dialog>
   );

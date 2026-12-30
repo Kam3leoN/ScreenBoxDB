@@ -142,6 +142,22 @@ describe('fiches sociétés', () => {
     expect(row).toMatchObject({ nom: 'Fantôme Logo', logo: true, logo_mono: true, logo_id: null });
     expect(row.medias).toEqual([]);
   });
+  it('modifie une compagnie du catalogue, y compris une année avant 1950', async () => {
+    const cree = await b.admin('POST', 'compagnies', { nom: 'Studio À Éditer', pays: '', annee: '', site: '', notes: '' });
+    expect(cree.statut).toBe(201);
+    const id = cree.corps.id;
+    const vide = await b.admin('PUT', `compagnies/${id}`, {
+      nom: 'Studio À Éditer', pays: 'France', annee: '', site: 'https://studio.test/', notes: 'Aide communauté',
+    });
+    expect(vide.statut, JSON.stringify(vide.corps)).toBe(200);
+    expect(vide.corps.change).toBe(true);
+    const ancienne = await b.admin('PUT', `compagnies/${id}`, {
+      nom: 'Studio À Éditer', pays: 'Japon', annee: '1889', site: '', notes: '',
+    });
+    expect(ancienne.statut, JSON.stringify(ancienne.corps)).toBe(200);
+    const f = await b.admin('GET', `compagnies/${id}`);
+    expect(f.corps.fiche).toMatchObject({ pays: 'Japon', annee: 1889, notes: '' });
+  });
   it('refuse une recherche de compagnies trop hostile sans casser', async () => {
     const poison = `x'; drop table compagnies; --`;
     expect((await b.admin('GET', 'compagnies?recherche=' + encodeURIComponent(poison))).statut).toBe(200);

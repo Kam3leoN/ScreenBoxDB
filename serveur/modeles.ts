@@ -101,8 +101,14 @@ const entier = (min: number, max: number) =>
 const annee = z.preprocess((v) => {
   const n = videNul(v);
   const a = typeof n === 'string' ? Number(n.slice(0, 4)) : n;
-  return a === 0 ? null : a;
+  return a === 0 || Number.isNaN(a as number) ? null : a;
 }, z.number().int().min(1950).max(2100).nullable());
+/** Compagnies : Nintendo 1889, etc. — plus large que les jeux. */
+const anneeSociete = z.preprocess((v) => {
+  const n = videNul(v);
+  const a = typeof n === 'string' ? Number(n.slice(0, 4)) : n;
+  return a === 0 || Number.isNaN(a as number) ? null : a;
+}, z.number().int().min(1000).max(2100).nullable());
 const somme = (n: number) =>
   z.preprocess(
     (v) => (typeof v === 'string' ? v.trim().toLowerCase() || null : (v ?? null)),
@@ -215,7 +221,7 @@ export const FinValidation = z.object({
 export const Societe = z.object({
   nom: texte(200).pipe(z.string().min(1, 'nom obligatoire')),
   pays: libre(80),
-  annee: annee.optional().default(null),
+  annee: anneeSociete.optional().default(null),
   site: libre(300),
   notes: libre(2000),
 });

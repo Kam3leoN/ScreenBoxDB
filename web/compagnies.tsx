@@ -249,7 +249,9 @@ export function Societes({ p }: { p: URLSearchParams }) {
           {toutes && <Alphas bas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('compagnies', p, { alpha, genre: 'toutes' })} lettres={donnees.lettres} />}
         </>
       )}
-      {compte.role === 'admin' && ouvert && <EditerSociete genre={cible} s={ouvert} fermer={(change) => (ouvrir(null), change && recharger())} />}
+      {compte.role === 'admin' && ouvert && (
+        <EditerSociete key={ouvert.id ?? 'nouveau'} genre={cible} s={ouvert} fermer={(change) => (ouvrir(null), change && recharger())} />
+      )}
     </>
   );
 }
@@ -273,7 +275,9 @@ export function FicheSociete({ genre, sid }: { genre: string; sid: string }) {
   return (
     <>
       <Entete titre={f.nom} retour={retour} sousTitre={sous}>
-        {compte.role === 'admin' && <Bouton genre="plein" icone="edit" onClick={() => ouvrir(true)}>Modifier</Bouton>}
+        {compte.role === 'admin' && (
+          <Bouton genre="plein" icone="edit" onClick={() => { ouvrir(false); queueMicrotask(() => ouvrir(true)); }}>Modifier</Bouton>
+        )}
       </Entete>
       <div class="k3-layout-grid">
         <k3-card variant="filled" class={`k3-col-full heros-genre${fond ? ' avec-fond' : ''}`}>
@@ -378,7 +382,9 @@ export function FicheSociete({ genre, sid }: { genre: string; sid: string }) {
         </k3-card>
       </div>
       {vu && <ApercuMedia m={vu} nom={f.nom} fermer={() => voir(null)} />}
-      {compte.role === 'admin' && ouvert && <EditerSociete genre={liste} s={f} fermer={(change) => (ouvrir(false), change && recharger())} />}
+      {compte.role === 'admin' && ouvert && (
+        <EditerSociete key={f.id} genre={liste} s={f} fermer={(change) => (ouvrir(false), change && recharger())} />
+      )}
     </>
   );
 }
@@ -427,7 +433,13 @@ function EditerSociete({ genre, s, fermer }: { genre: string; s: any; fermer: (c
         e.preventDefault();
         attendre(true);
         try {
-          const corps = { nom: f.nom, pays: f.pays, annee: f.annee, site: f.site, notes: f.notes };
+          const corps = {
+            nom: String(f.nom ?? '').trim(),
+            pays: f.pays ?? '',
+            annee: String(f.annee ?? '').trim() || null,
+            site: f.site ?? '',
+            notes: f.notes ?? '',
+          };
           await api(s.nouveau ? 'POST' : 'PUT', s.nouveau ? genre : `${genre}/${s.id}`, corps);
           annoncer('Fiche enregistrée.');
           fermer(true);
