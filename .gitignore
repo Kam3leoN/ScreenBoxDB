@@ -6,6 +6,7 @@ node_modules/
 dist/
 sauvegarde/
 *.log
+.scrape-compagnies.json
 *.tsbuildinfo
 
 # Android

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DOSSIER, lireSystemes } from '../scripts/systemes-screenbox.js';
-import { lireScreenScraper, reconnaitreSysteme } from './client.js';
+import { lireFicheApi2, reconnaitreSysteme } from './client.js';
 import { type Banc, banc, fiche, png, sha1, SNES } from './outils.js';
 
 let b: Banc;
@@ -29,7 +29,7 @@ describe('jeuInfos', () => {
       expect((await infos(q)).corps.response?.jeu.id, q).toBe(String(id));
   });
 
-  it('rend la forme de ScreenScraper', async () => {
+  it('rend la forme api2', async () => {
     const { corps, entetes } = await infos(`gameid=${id}`);
     expect(corps.header).toEqual({ APIversion: '2.0', success: 'true', error: '' });
     expect(corps.response.jeu).toMatchObject({
@@ -52,9 +52,9 @@ describe('jeuInfos', () => {
     expect(b.bucket.envoyer(p.corps.medias[0].url, image)).toBe(200);
     await b.admin('POST', 'medias/fin', { jeu: id });
     const { corps } = await infos(`gameid=${id}`);
-    const [us] = lireScreenScraper(corps, 'en-US', 'USA');
+    const [us] = lireFicheApi2(corps, 'en-US', 'USA');
     expect(us).toMatchObject({ titre: 'Grandpa Turbo', annee: 1995, description: 'A very fast grandpa.', joueurs: 2, note: 80 });
-    const [eu] = lireScreenScraper(corps, 'fr', 'Europe');
+    const [eu] = lireFicheApi2(corps, 'fr', 'Europe');
     expect(eu).toMatchObject({ titre: 'Pépé Turbo : l’Évasion', genre: 'Plateforme', developpeur: 'Studio Inventé' });
     expect(eu!.boite).toMatch(/^https:\/\/essai\.test\/api2\/mediaJeu\.php\?media=\d+$/);
   });
@@ -85,7 +85,7 @@ describe('jeuRecherche', () => {
   it('répond à la demande exacte de ScreenBox, comprise par son lecteur', async () => {
     const { statut, corps } = await b.lire('/api2/jeuRecherche.php?output=json&systeme=super-nintendo&recherche=P%C3%A9p%C3%A9%20Turbo');
     expect(statut).toBe(200);
-    expect(lireScreenScraper(corps, 'fr', 'Europe')[0]).toMatchObject({
+    expect(lireFicheApi2(corps, 'fr', 'Europe')[0]).toMatchObject({
       titre: 'Pépé Turbo : l’Évasion', systeme: 'Super NES', developpeur: 'Studio Inventé', annee: 1994, genre: 'Plateforme', joueurs: 2, note: 80,
       description: 'Un pépé très rapide.',
     });

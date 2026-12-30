@@ -5,10 +5,13 @@ import type { Bd, Requetes } from './bd.js';
 import { conflit, demande, inconnu } from './erreurs.js';
 import type { Garde } from './garde.js';
 import { type FicheJeu, trouverSysteme } from './lecture.js';
+import { classerRom } from './dumps.js';
 import {
-  cle, codeRegion, type FicheEntrante, FORMATS, type Import, Media, type MediaEntrant, reconnaitre, type Systeme,
-  type Validation,
+  cle, codeRegion, type FicheEntrante, Fiche, FORMATS, type Import, type LotRoms, Media, type MediaEntrant, MediaSysteme, reconnaitre, Societe, type Systeme,
+  TYPES_SYSTEME, type Validation,
 } from './modeles.js';
+import { nomsLanceurs } from './catalogue-source.js';
+import { svgSur } from './svg.js';
 import type { Envoi, Stockage } from './stockage.js';
 
 export type Auteur = 'admin' | 'screenbox';
@@ -42,7 +45,7 @@ export class Ecriture {
 
   private async noter(
     tx: Requetes,
-    l: { lot: string; action: string; cible: 'jeu' | 'systeme'; id: string | number; titre: string; auteur: Auteur; resume?: string; avant: unknown },
+    l: { lot: string; action: string; cible: string; id: string | number; titre: string; auteur: Auteur; resume?: string; avant: unknown },
   ) {
     await tx.q(
       `insert into journal (lot, action, cible, cible_id, titre, resume, auteur, avant)
@@ -77,6 +80,7 @@ export class Ecriture {
       const change = avant ? differences(avant, apres as FicheJeu) : [];
       if (avant && !change.length) return { id: avant.id, change: false };
       const n = await this.poser(tx, apres);
+      await this.classerRoms(tx, n);
       await this.noter(tx, {
         lot, action: avant ? 'modifier' : 'creer', cible: 'jeu', id: n, titre: entree.titre, auteur, resume: change.join(', '), avant,
       });
@@ -247,7 +251,7 @@ export class Ecriture {
         if (taille === null) return verdicts.set(l.sha1, { etat: 'manquant', erreur: 'Fichier non reçu.' });
         let erreur = taille !== l.taille ? 'Taille différente de celle annoncée.' : '';
         if (!erreur) {
-          const vrai = reconnaitre(await this.stockage.debut(l.cle, Math.min(64, taille)));
+          const vrai = reconnaitre(await this.stockage.debut(l.cle, Math.min(256, taille)), l.format === 'ai' ? 'x.ai' : '');
           if (vrai !== l.format) erreur = `Le contenu n’est pas du ${l.format}.`;
         }
         return verdicts.set(l.sha1, erreur ? { etat: 'refuse', erreur } : { etat: 'present' });
@@ -313,6 +317,12 @@ export class Ecriture {
         await tx.q(
           `delete from medias where sha1 in (select sha1 from objets where not pret and cree < now() - interval '1 day')`,
         );
+        await tx.q(
+          `delete from medias_societes where sha1 in (select sha1 from objets where not pret and cree < now() - interval '1 day')`,
+        );
+        await tx.q(
+          `delete from medias_systemes where sha1 in (select sha1 from objets where not pret and cree < now() - interval '1 day')`,
+        );
         const partis = await tx.q(
           `delete from objets where sha1 in (
              select sha1 from objets where orphelin <= now() - make_interval(days => $1) and (pret or cree < now() - interval '1 day' or $1 = 0)
@@ -342,16 +352,19 @@ export class Ecriture {
     const faire = async (tx: Requetes) => {
       const avant = (await tx.q('select fiche_systeme($1) as f', [s.id]))[0]?.f ?? null;
       if (nouveau && avant) throw conflit('Cet identifiant est déjà pris.');
-      const cles = [...new Set([s.id, s.nom, `${s.fabricant} ${s.nom}`, ...s.alias].map(cle).filter(Boolean))];
-      const apres = { ...s, cles };
-      if (avant && Object.entries(apres).every(([k, v]) => JSON.stringify(avant[k]) === JSON.stringify(v)))
+      const lanceurs = (s.lanceurs ?? avant?.lanceurs ?? {}) as Record<string, string[]>;
+      const alias = [...new Set([...s.alias, ...nomsLanceurs(lanceurs)])];
+      const cles = [...new Set([s.id, s.nom, `${s.fabricant} ${s.nom}`, ...alias].map(cle).filter(Boolean))];
+      const apres = { ...s, alias, cles, lanceurs, ss_id: avant?.ss_id ?? null };
+      if (avant && ['nom', 'fabricant', 'categorie', 'annee', 'ordre', 'alias', 'cles'].every((k) => JSON.stringify(avant[k]) === JSON.stringify((apres as any)[k])))
         return { id: s.id, change: false };
       await tx.q(
-        `insert into systemes (id, nom, fabricant, categorie, annee, ordre, alias, cles)
-         values ($1, $2, $3, $4, $5, $6, $7::text[], $8::text[])
-         on conflict (id) do update set nom = excluded.nom, fabricant = excluded.fabricant, categorie = excluded.categorie,
-           annee = excluded.annee, ordre = excluded.ordre, alias = excluded.alias, cles = excluded.cles, maj = now()`,
-        [s.id, s.nom, s.fabricant, s.categorie, s.annee, s.ordre, s.alias, cles],
+        `insert into systemes (id, nom, fabricant, fabricant_id, categorie, annee, ordre, alias, cles, lanceurs)
+         values ($1, $2, $3, assurer_fabricant($3), $4, $5, $6, $7::text[], $8::text[], $9::jsonb)
+         on conflict (id) do update set nom = excluded.nom, fabricant = excluded.fabricant, fabricant_id = excluded.fabricant_id,
+           categorie = excluded.categorie, annee = excluded.annee, ordre = excluded.ordre, alias = excluded.alias,
+           cles = excluded.cles, lanceurs = excluded.lanceurs, maj = now()`,
+        [s.id, s.nom, s.fabricant, s.categorie, s.annee, s.ordre, alias, cles, JSON.stringify(lanceurs)],
       );
       await this.noter(tx, { lot, action: avant ? 'modifier' : 'creer', cible: 'systeme', id: s.id, titre: s.nom, auteur, avant });
       return { id: s.id, change: true };
@@ -417,4 +430,228 @@ export class Ecriture {
     }
     return bilan;
   }
+
+  // ------------------------------------------------------------------ fabricants, développeurs, éditeurs
+
+  async enregistrerSociete(genre: GenreSociete, s: z.infer<typeof Societe>, id: number | null, auteur: Auteur) {
+    const t = TABLES[genre];
+    return this.bd.transaction(async (tx) => {
+      const avant = id ? await ficheAvant(tx, genre, id) : null;
+      if (id && !avant) throw inconnu('Fiche inconnue.');
+      const [pris] = await tx.q(`select id from ${t.table} where nom_norm = normaliser($1) and id <> $2`, [s.nom, id ?? 0]);
+      if (pris) throw conflit('Ce nom est déjà pris.');
+      if (avant && avant.nom === s.nom && avant.pays === s.pays && avant.annee === s.annee && avant.site === s.site && avant.notes === s.notes)
+        return { id, change: false };
+      const n = id ?? (await tx.q(
+        `insert into ${t.table} (nom, pays, annee, site, notes) values ($1, $2, $3, $4, $5) returning id`,
+        [s.nom, s.pays, s.annee, s.site, s.notes],
+      ))[0]!.id as number;
+      if (id)
+        await tx.q(`update ${t.table} set nom = $2, pays = $3, annee = $4, site = $5, notes = $6, maj = now() where id = $1`,
+          [id, s.nom, s.pays, s.annee, s.site, s.notes]);
+      if (avant && avant.nom !== s.nom) await this.renommerLiens(tx, genre, id!, s.nom);
+      await this.noter(tx, {
+        lot: randomUUID(), action: avant ? 'modifier' : 'creer', cible: genre, id: n, titre: s.nom, auteur, avant,
+      });
+      return { id: n, change: true };
+    });
+  }
+
+  async supprimerSociete(genre: GenreSociete, id: number, auteur: Auteur) {
+    const t = TABLES[genre];
+    return this.bd.transaction(async (tx) => {
+      const avant = await ficheAvant(tx, genre, id);
+      if (!avant) throw inconnu('Fiche inconnue.');
+      await this.noter(tx, { lot: randomUUID(), action: 'supprimer', cible: genre, id, titre: avant.nom, auteur, avant });
+      await tx.q('delete from medias_societes where genre = $1 and societe_id = $2', [genre, id]);
+      await tx.q(`delete from ${t.table} where id = $1`, [id]);
+      return { ok: true };
+    });
+  }
+
+  /** Empreintes seulement : crée ou complète une fiche par fichier. Aucun octet de ROM n’est reçu. */
+  async importerRoms(entree: z.infer<typeof LotRoms>, auteur: Auteur) {
+    await this.garde.verifierPlace();
+    const systeme = await trouverSysteme(this.bd, entree.systeme);
+    if (!systeme) throw demande('Système inconnu.');
+    const lot = randomUUID();
+    let crees = 0, ignores = 0;
+    for (const f of entree.fichiers) {
+      if (!f.crc && !f.md5 && !f.sha1) {
+        ignores++;
+        continue;
+      }
+      const [deja] = await this.bd.q(
+        `select id from roms where systeme_id = $1 and (
+           nom_norm = lower($2)
+           or ($3::text is not null and sha1 = $3)
+           or ($4::text is not null and md5 = $4)
+           or ($5::text is not null and crc = $5 and (taille is null or taille = $6))
+         ) limit 1`,
+        [systeme, f.nom, f.sha1, f.md5, f.crc, f.taille],
+      );
+      if (deja) {
+        ignores++;
+        continue;
+      }
+      const titre = f.nom.replace(/\.[^.\\/]+$/, '').trim() || f.nom;
+      const region = codeRegion((/\(([^)]+)\)/.exec(f.nom) ?? [])[1] ?? '');
+      const rom = { nom: f.nom, taille: f.taille, crc: f.crc, md5: f.md5, sha1: f.sha1 };
+      const [jeu] = await this.bd.q(
+        'select id from jeux where systeme_id = $1 and titre_norm = normaliser($2) order by id limit 1',
+        [systeme, titre],
+      );
+      try {
+        if (jeu) {
+          const avant = await lireFiche(this.bd, jeu.id);
+          if (!avant) throw inconnu('Jeu inconnu.');
+          await this.enregistrer(
+            Fiche.parse({
+              systeme: avant.systeme, titre: avant.titre, region: avant.region, annee: avant.annee, joueurs: avant.joueurs,
+              developpeur: avant.developpeur, editeur: avant.editeur, genre: avant.genre, note: avant.note, source: avant.source,
+              sorties: avant.sorties, textes: avant.textes,
+              roms: [...avant.roms.map((r) => ({ nom: r.nom, taille: r.taille, crc: r.crc, md5: r.md5, sha1: r.sha1 })), rom],
+            }),
+            avant.id, auteur, lot,
+          );
+        } else {
+          await this.enregistrer(
+            Fiche.parse({ systeme, titre, region, source: 'import', roms: [rom] }),
+            null, auteur, lot,
+          );
+        }
+        crees++;
+      } catch (e) {
+        if ((e as { statut?: number }).statut === 409) ignores++;
+        else throw e;
+      }
+    }
+    return { crees, ignores, lot };
+  }
+
+  private async classerRoms(tx: Requetes, jeu: number) {
+    const roms = await tx.q('select id, nom from roms where jeu_id = $1', [jeu]);
+    for (const r of roms) {
+      const c = classerRom(r.nom);
+      await tx.q('update roms set dump = $2, langues = $3 where id = $1', [r.id, c.dump, c.langues]);
+    }
+  }
+
+  /** Déclare des médias de système. SVG / AI seulement si `premium` est vrai. */
+  async preparerSysteme(systeme: string, liste: z.infer<typeof MediaSysteme>[], premium: boolean) {
+    if (!liste.length) return [];
+    const [s] = await this.bd.q('select id from systemes where id = $1', [systeme]);
+    if (!s) throw inconnu('Système inconnu.');
+    const demandes = [
+      ...new Map(liste.map((m) => [`${m.type} ${codeRegion(m.region)} ${m.variante} ${m.sha1}`, { ...m, region: codeRegion(m.region) }])).values(),
+    ];
+    for (const m of demandes) {
+      if ((m.format === 'svg' || m.format === 'ai') && !premium) throw demande('Les fichiers SVG et AI sont réservés aux membres premium et à l’admin.');
+    }
+    const connus = await this.bd.q('select sha1 from objets where sha1 = any($1::text[])', [demandes.map((m) => m.sha1)]);
+    const deja = new Set(connus.map((o) => o.sha1));
+    const neufs = new Map(demandes.filter((m) => !deja.has(m.sha1)).map((m) => [m.sha1, m.taille]));
+    await this.garde.verifierPlace([...neufs.values()].reduce((a, b) => a + b, 0));
+    const objets = await this.bd.transaction(async (tx) => {
+      const etats = new Map<string, { cle: string; mime: string; taille: number; pret: boolean }>();
+      for (const m of demandes) {
+        const [o] = await tx.q(
+          `insert into objets as o (sha1, cle, format, mime, taille) values ($1, $2, $3, $4, $5)
+           on conflict (sha1) do update set
+             cle = case when o.pret then o.cle else excluded.cle end,
+             format = case when o.pret then o.format else excluded.format end,
+             mime = case when o.pret then o.mime else excluded.mime end,
+             taille = case when o.pret then o.taille else excluded.taille end,
+             cree = case when o.pret then o.cree else now() end
+           returning cle, mime, taille, pret, format`,
+          [m.sha1, `${m.sha1.slice(0, 2)}/${m.sha1}.${m.format}`, m.format, FORMATS[m.format], m.taille],
+        );
+        if (o!.pret && o!.format !== m.format) throw demande(`Ce fichier est déjà connu au format ${o!.format}.`);
+        etats.set(m.sha1, o as any);
+        await tx.q(
+          `insert into medias_systemes (systeme_id, type, region, variante, sha1) values ($1, $2, $3, $4, $5) on conflict do nothing`,
+          [systeme, m.type, m.region, m.variante, m.sha1],
+        );
+      }
+      return etats;
+    });
+    return Promise.all(
+      demandes.map(async (m) => {
+        const o = objets.get(m.sha1)!;
+        const base = { sha1: m.sha1, type: m.type, region: m.region, variante: m.variante };
+        if (o.pret) return { ...base, etat: 'present' as const };
+        return { ...base, etat: 'a_envoyer' as const, ...(await this.stockage.signer({ ...o, sha1: m.sha1 })) };
+      }),
+    );
+  }
+
+  async terminerSysteme(systeme: string, choix: string[] | undefined) {
+    const lignes = await this.bd.q(
+      `select m.id, m.type, m.region, m.variante, m.sha1, o.cle, o.format, o.taille, o.pret
+         from medias_systemes m join objets o using (sha1)
+        where m.systeme_id = $1 and ($2::text[] is null or m.sha1 = any($2)) order by m.id`,
+      [systeme, choix ?? null],
+    );
+    const attente = [...new Map(lignes.filter((l) => !l.pret).map((l) => [l.sha1, l])).values()].slice(0, 40);
+    const verdicts = new Map<string, { etat: 'present' | 'manquant' | 'refuse'; erreur?: string }>();
+    await Promise.all(
+      attente.map(async (l) => {
+        const taille = await this.stockage.taille(l.cle);
+        if (taille === null) return verdicts.set(l.sha1, { etat: 'manquant', erreur: 'Fichier non reçu.' });
+        let erreur = taille !== l.taille ? 'Taille différente de celle annoncée.' : '';
+        if (!erreur) {
+          const debut = await this.stockage.debut(l.cle, Math.min(l.format === 'svg' ? taille : 256, taille));
+          const vrai = reconnaitre(debut, l.format === 'ai' ? 'x.ai' : '');
+          if (vrai !== l.format) erreur = `Le contenu n’est pas du ${l.format}.`;
+          else if (l.format === 'svg' && !svgSur(debut)) erreur = 'SVG refusé : script ou contenu actif.';
+        }
+        return verdicts.set(l.sha1, erreur ? { etat: 'refuse', erreur } : { etat: 'present' });
+      }),
+    );
+    const bons = [...verdicts].filter(([, v]) => v.etat === 'present').map(([s]) => s);
+    const refuses = [...verdicts].filter(([, v]) => v.etat === 'refuse').map(([s]) => s);
+    if (bons.length || refuses.length)
+      await this.bd.transaction(async (tx) => {
+        if (refuses.length) {
+          await tx.q('delete from medias_systemes where sha1 = any($1::text[])', [refuses]);
+          await tx.q('delete from objets where sha1 = any($1::text[]) and not pret', [refuses]);
+        }
+        if (bons.length) await tx.q('update objets set pret = true where sha1 = any($1::text[])', [bons]);
+      });
+    if (refuses.length) await this.stockage.supprimer(attente.filter((l) => refuses.includes(l.sha1)).map((l) => l.cle));
+    return lignes.map((l) => ({
+      id: l.id as number,
+      sha1: l.sha1 as string,
+      type: l.type as string,
+      region: l.region as string,
+      ...(l.pret ? { etat: 'present' as const } : (verdicts.get(l.sha1) ?? { etat: 'manquant' as const })),
+    }));
+  }
+
+  async supprimerMediaSysteme(id: number) {
+    const [m] = await this.bd.q('delete from medias_systemes where id = $1 returning id', [id]);
+    if (!m) throw inconnu('Média inconnu.');
+    return { ok: true };
+  }
+
+  typesSysteme = TYPES_SYSTEME;
+
+  private async renommerLiens(tx: Requetes, genre: GenreSociete, id: number, nom: string) {
+    if (genre === 'fabricants') await tx.q('update systemes set fabricant = $2, maj = now() where fabricant_id = $1', [id, nom]);
+    if (genre === 'developpeurs') await tx.q('update jeux set developpeur = $2, maj = now() where developpeur_id = $1', [id, nom]);
+    if (genre === 'editeurs') await tx.q('update jeux set editeur = $2, maj = now() where editeur_id = $1', [id, nom]);
+  }
 }
+
+const TABLES = {
+  fabricants: { table: 'fabricants' },
+  developpeurs: { table: 'developpeurs' },
+  editeurs: { table: 'editeurs' },
+  compagnies: { table: 'compagnies' },
+} as const;
+type GenreSociete = keyof typeof TABLES;
+
+const ficheAvant = (tx: Requetes, genre: GenreSociete, id: number) =>
+  genre === 'compagnies'
+    ? tx.q('select fiche_compagnie($1) as f', [id]).then((r) => r[0]?.f ?? null)
+    : tx.q('select fiche_societe($1, $2) as f', [genre, id]).then((r) => r[0]?.f ?? null);

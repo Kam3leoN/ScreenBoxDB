@@ -16,7 +16,10 @@ describe('accès', () => {
     for (const [m, c] of [
       ['GET', 'moi'], ['GET', 'tableau'], ['GET', 'jeux'], ['POST', 'jeux'], ['PUT', 'jeux/1'], ['DELETE', 'jeux/1'],
       ['POST', 'jeux/supprimer'], ['POST', 'valider'], ['POST', 'import'], ['GET', 'export'], ['GET', 'journal'],
-      ['DELETE', 'medias/1'], ['POST', 'corbeille/vider'], ['POST', 'inscription'],
+      ['DELETE', 'medias/1'], ['POST', 'corbeille/vider'], ['GET', 'membres'],
+      ['GET', 'compte'], ['GET', 'liste-noire'], ['GET', 'compte/listes'], ['GET', 'avatar/1'],
+      ['GET', 'fabricants'], ['POST', 'fabricants'], ['GET', 'developpeurs'], ['GET', 'editeurs'],
+      ['GET', 'fabricants/1'], ['GET', 'developpeurs/1'], ['GET', 'compagnies'], ['GET', 'roms'], ['POST', 'roms/lot'],
     ] as const) {
       const r = await b.appeler('/api/admin/' + c, { method: m, body: m === 'GET' ? undefined : '{}' });
       expect(r.status, `${m} ${c}`).toBe(401);
@@ -226,6 +229,25 @@ describe('import et export', () => {
     expect((await c.admin('POST', 'import', e)).corps).toMatchObject({ systemes: 0, crees: 0, modifies: 0, inchanges: 2 });
     const net = (f: any) => ({ ...f, id: 0, maj: 0, cree: 0, roms: f.roms.map((r: any) => ({ ...r, id: 0 })) });
     expect((await c.admin('GET', 'export')).corps.fiches.map(net)).toEqual(e.fiches.map(net));
+  });
+});
+
+describe('sociétés', () => {
+  it('relie fabricant, développeur et éditeur dès qu’un nom est saisi', async () => {
+    const f = await b.admin('GET', 'fabricants');
+    expect(f.corps.fabricants.some((x: any) => x.nom === 'Nintendo' && x.nombre === 1)).toBe(true);
+    const id = await creer();
+    const jeu = await lire(id);
+    expect(jeu.developpeur_id).toBeGreaterThan(0);
+    expect(jeu.editeur_id).toBeGreaterThan(0);
+    const d = (await b.admin('GET', 'developpeurs')).corps.developpeurs.find((x: any) => x.nom === 'Studio Inventé');
+    expect(d.nombre).toBeGreaterThan(0);
+    expect((await b.admin('PUT', `developpeurs/${d.id}`, { nom: 'Studio Renommé', pays: 'France', annee: 1990, site: '', notes: '' })).statut).toBe(200);
+    expect((await lire(id)).developpeur).toBe('Studio Renommé');
+    const liste = await b.lire('/api2/developpeursListe.php');
+    expect(liste.corps.response.developpeurs.some((x: any) => x.nom === 'Studio Renommé')).toBe(true);
+    const systemes = await b.lire('/api2/systemesListe.php');
+    expect(systemes.corps.response.systemes.find((s: any) => s.id === 'super-nes').fabricant_id).toMatch(/^\d+$/);
   });
 });
 

@@ -2,7 +2,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { ouvrirPg } from '../serveur/bd.js';
-import { lireScreenScraper } from '../tests/client.js';
+import { lireFicheApi2 } from '../tests/client.js';
 import { env } from './env.js';
 
 const URL_ = env.PUBLIC_URL!;
@@ -74,7 +74,7 @@ try {
 
   // Lecture
   const r = await lire(recherche());
-  const [c] = lireScreenScraper(r.j, 'fr', 'Europe');
+  const [c] = lireFicheApi2(r.j, 'fr', 'Europe');
   voir('jeuRecherche, paramètres exacts de ScreenBox', r.s === 200 && c?.titre === titre && c.annee === 1994 && c.joueurs === 2 && c.note === 78 && c.genre === 'Plateforme' && c.developpeur === 'Studio Inventé' && c.description.startsWith('Un jeu') && c.boite && c.video, `${r.ms} ms`);
   await new Promise((ok) => setTimeout(ok, 1500));
   await lire(recherche());

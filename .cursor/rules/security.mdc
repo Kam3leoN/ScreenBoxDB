@@ -1,0 +1,15 @@
+---
+description: Sécurité ScreenBox DB — entrées, secrets, scrape
+globs: serveur/**,api/**,scripts/**,web/**,migrations/**,tests/**
+alwaysApply: false
+---
+
+# Sécurité
+
+- Toute entrée HTTP, HTML scrapé, fichier média : non fiable. Valider, borner, refuser.
+- SQL toujours paramétré. Nom de table : liste fermée, jamais une entrée.
+- Secrets : jamais dans le code versionné, les journaux, les skills, les réponses.
+- Session : cookie `__Host-sbdb`, CSRF, origine. Jeton ScreenBox limité à `valider`.
+- Médias : octets magiques, taille, SHA-1. SVG et HTML refusés.
+- Scrape : hôtes de `HOTES_SS` dans `serveur/catalogue-source.ts` seulement.
+- Audit lecture seule : skill `security-audit`. Agent : `security-quality-auditor`.

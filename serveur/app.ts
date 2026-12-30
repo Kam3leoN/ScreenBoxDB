@@ -8,7 +8,7 @@ import { demande, ErreurApi, inconnu, traduire } from './erreurs.js';
 import { Garde } from './garde.js';
 import * as lecture from './lecture.js';
 import * as m from './modeles.js';
-import { egal, type Session, Sessions, verifierMotDePasse } from './securite.js';
+import { egal, hacherMotDePasse, type Session, Sessions, verifierMotDePasse } from './securite.js';
 import type { Stockage } from './stockage.js';
 
 export interface Dependances {
@@ -22,6 +22,7 @@ export interface Dependances {
   delaiUsage?: number;
 }
 
+type Membre = { id: number; identifiant: string; nom: string; role: 'admin' | 'premium' | 'membre'; actif: boolean; proprietaire: boolean; session_gen: number };
 const CORPS_MAX = 4 * 1024 ** 2;
 const SURETE = {
   'X-Content-Type-Options': 'nosniff',
@@ -60,6 +61,50 @@ export function creerApp(d: Dependances) {
   };
   const ip = (r: Request) =>
     (r.headers.get('x-vercel-forwarded-for') ?? r.headers.get('x-real-ip') ?? 'local').split(',')[0]!.trim();
+  const empreinteIp = (r: Request) => createHash('sha256').update(config.secret + ip(r)).digest('base64url');
+  const empreinte = (v: string) => createHash('sha256').update(config.secret + v).digest('base64url');
+  const presenceVue = (presence: string, soi: boolean) => (presence === 'invisible' && !soi ? 'offline' : presence);
+
+  async function estBloque(email: string, identifiant: string, ipHash: string) {
+    const mail = email.trim().toLowerCase();
+    const pseudo = identifiant.trim().toLowerCase();
+    const combo = empreinte(`${mail}|${pseudo}|${ipHash}`);
+    const paires = [empreinte(`${mail}|${pseudo}`), empreinte(`${mail}|${ipHash}`), empreinte(`${pseudo}|${ipHash}`)];
+    const [hit] = await bd.q(
+      `select 1 from liste_noire
+        where (email_norm is not null and email_norm = $1)
+           or (ident_norm is not null and ident_norm = $2)
+           or (ip_empreinte is not null and ip_empreinte = $3)
+           or combo = $4
+           or paire_mail_pseudo = $5 or paire_mail_ip = $6 or paire_pseudo_ip = $7
+        limit 1`,
+      [mail, pseudo, ipHash, combo, paires[0], paires[1], paires[2]],
+    );
+    return !!hit;
+  }
+
+  async function inscrireListeNoire(o: {
+    email?: string; identifiant?: string; ip?: string | null; motif: string; membre?: number | null;
+  }) {
+    const mail = (o.email ?? '').trim().toLowerCase();
+    const pseudo = (o.identifiant ?? '').trim().toLowerCase();
+    const ipHash = o.ip ?? '';
+    await bd.q(
+      `insert into liste_noire (email_norm, ident_norm, ip_empreinte, combo, paire_mail_pseudo, paire_mail_ip, paire_pseudo_ip, motif, membre_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        mail || null,
+        pseudo || null,
+        ipHash || null,
+        mail && pseudo && ipHash ? empreinte(`${mail}|${pseudo}|${ipHash}`) : null,
+        mail && pseudo ? empreinte(`${mail}|${pseudo}`) : null,
+        mail && ipHash ? empreinte(`${mail}|${ipHash}`) : null,
+        pseudo && ipHash ? empreinte(`${pseudo}|${ipHash}`) : null,
+        o.motif,
+        o.membre ?? null,
+      ],
+    );
+  }
 
   // ------------------------------------------------------------------ lecture publique
 
@@ -81,6 +126,8 @@ export function creerApp(d: Dependances) {
       );
     }
     if (page === 'mediaJeu') return media(r, p);
+    if (page === 'mediaSociete') return mediaSociete(r, p);
+    if (page === 'mediaSysteme') return mediaSysteme(r, p);
 
     await garde.verifierMois();
     const rendre = (texte: string, type: string, entetes: Record<string, string>) => {
@@ -98,6 +145,18 @@ export function creerApp(d: Dependances) {
         return rendre(JSON.stringify(await lecture.jeuRecherche(bd, p, config.adresse)), JSONT, long);
       case 'systemesListe':
         return rendre(JSON.stringify(await lecture.systemesListe(bd)), JSONT, long);
+      case 'fabricantsListe':
+      case 'developpeursListe':
+      case 'editeursListe':
+        return rendre(JSON.stringify(await lecture.societesListe(bd, page.replace(/Liste$/, '') as lecture.GenreSociete)), JSONT, long);
+      case 'fabricantInfos':
+      case 'developpeurInfos':
+      case 'editeurInfos': {
+        const id = p.get('id') ?? '';
+        if (!/^\d{1,9}$/.test(id)) throw demande('id doit être un nombre.');
+        const genre = ({ fabricantInfos: 'fabricants', developpeurInfos: 'developpeurs', editeurInfos: 'editeurs' } as const)[page];
+        return rendre(JSON.stringify(await lecture.societeInfos(bd, genre, Number(id), config.adresse)), JSONT, long);
+      }
       case 'manifest':
         return rendre(JSON.stringify(await lecture.manifeste(bd, p, config.adresse)), JSONT, long);
       case 'export': {
@@ -156,6 +215,85 @@ export function creerApp(d: Dependances) {
     if (l.taille) entetes['Content-Length'] = String(l.taille);
     if (morceau && l.plage) entetes['Content-Range'] = l.plage;
     return new Response(l.corps, { status: morceau && l.plage ? 206 : 200, headers: entetes });
+  }
+
+  async function mediaSociete(r: Request, p: URLSearchParams): Promise<Response> {
+    const id = p.get('media') ?? '';
+    if (!/^\d{1,9}$/.test(id)) throw demande('media doit être un nombre.');
+    await garde.verifierMois();
+    const [o] = await bd.q(
+      `select o.cle, o.mime, o.taille, o.sha1, o.format, m.type from medias_societes m join objets o using (sha1)
+        where m.id = $1 and o.pret`,
+      [Number(id)],
+    );
+    if (!o) throw inconnu('Média inconnu.');
+    const etag = `"${o.sha1}"`;
+    const entetes: Record<string, string> = {
+      ...SURETE,
+      ...CORS,
+      'Content-Type': o.mime,
+      'Content-Disposition': `inline; filename="${o.type}-${id}.${o.format}"`,
+      'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+      'Vercel-Cache-Tag': `media-societe-${id}`,
+      ETag: etag,
+    };
+    if (r.headers.get('if-none-match') === etag) {
+      garde.compter(0);
+      return new Response(null, { status: 304, headers: entetes });
+    }
+    if (r.method === 'HEAD') {
+      garde.compter(0);
+      return new Response(null, { headers: { ...entetes, 'Content-Length': String(o.taille) } });
+    }
+    await garde.verifierMois(o.taille);
+    const l = await stockage.lire(o.cle);
+    garde.compter(l.taille || o.taille);
+    if (l.taille) entetes['Content-Length'] = String(l.taille);
+    return new Response(l.corps, { status: 200, headers: entetes });
+  }
+
+  async function mediaSysteme(r: Request, p: URLSearchParams): Promise<Response> {
+    const id = p.get('media') ?? '';
+    if (!/^\d{1,9}$/.test(id)) throw demande('media doit être un nombre.');
+    await garde.verifierMois();
+    const [o] = await bd.q(
+      `select o.cle, o.mime, o.taille, o.sha1, o.format, m.type from medias_systemes m join objets o using (sha1)
+        where m.id = $1 and o.pret`,
+      [Number(id)],
+    );
+    if (!o) throw inconnu('Média inconnu.');
+    if (o.format === 'svg' || o.format === 'ai') {
+      const session = sessions.lire(r.headers.get('cookie'), maintenant());
+      const [m] = session
+        ? await bd.q('select role, actif, session_gen from membres where id = $1', [session.membre])
+        : [];
+      if (!m?.actif || m.session_gen !== session?.gen || (m.role !== 'admin' && m.role !== 'premium'))
+        throw new ErreurApi(403, 'Fichier réservé aux membres premium.', 'SBDB-ACCES');
+    }
+    const etag = `"${o.sha1}"`;
+    const entetes: Record<string, string> = {
+      ...SURETE,
+      ...CORS,
+      'Content-Type': o.mime,
+      'Content-Disposition': `${o.format === 'ai' ? 'attachment' : 'inline'}; filename="${o.type}-${id}.${o.format}"`,
+      'Cache-Control': o.format === 'svg' || o.format === 'ai' ? 'private, no-store' : 'public, max-age=31536000, s-maxage=31536000, immutable',
+      'Vercel-Cache-Tag': `media-systeme-${id}`,
+      ETag: etag,
+    };
+    if (o.format === 'svg') entetes['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:";
+    if (r.headers.get('if-none-match') === etag) {
+      garde.compter(0);
+      return new Response(null, { status: 304, headers: entetes });
+    }
+    if (r.method === 'HEAD') {
+      garde.compter(0);
+      return new Response(null, { headers: { ...entetes, 'Content-Length': String(o.taille) } });
+    }
+    await garde.verifierMois(o.taille);
+    const l = await stockage.lire(o.cle);
+    garde.compter(l.taille || o.taille);
+    if (l.taille) entetes['Content-Length'] = String(l.taille);
+    return new Response(l.corps, { status: 200, headers: entetes });
   }
 
   /** Consommation du mois face aux plafonds internes et aux limites gratuites. */
@@ -221,24 +359,71 @@ export function creerApp(d: Dependances) {
     );
     if (e!.nombre > 5)
       throw new ErreurApi(429, 'Trop d’essais. Attendez 15 minutes.', 'SBDB-ESSAIS', { 'Retry-After': '900' });
-    // Les deux contrôles sont toujours faits : le temps de réponse ne dit pas lequel a échoué.
-    const nom = egal(c.identifiant.trim().toLowerCase(), config.utilisateur.toLowerCase());
-    const mot = await verifierMotDePasse(c.motdepasse, config.hache);
-    if (!nom || !mot) throw new ErreurApi(401, 'Identifiant ou mot de passe incorrect.', 'SBDB-ACCES');
+    await assurerAdmin();
+    const [membre] = await bd.q(
+      'select id, identifiant, email, mot_de_passe, role, actif, session_gen from membres where ident_norm = lower($1)',
+      [c.identifiant.trim()],
+    );
+    const mot = await verifierMotDePasse(c.motdepasse, membre?.mot_de_passe ?? config.hache);
+    if (!membre || !membre.actif || !mot) throw new ErreurApi(401, 'Identifiant ou mot de passe incorrect.', 'SBDB-ACCES');
+    if (await estBloque(membre.email ?? '', membre.identifiant, empreinteIp(r)))
+      throw new ErreurApi(403, 'Ce compte ne peut pas se connecter.', 'SBDB-ACCES');
+    await bd.q('update membres set ip_empreinte = $2, vu = now() where id = $1', [membre.id, empreinteIp(r)]);
     await bd.q('delete from essais where cle = $1', [qui]);
-    const { cookie, session } = sessions.ouvrir(maintenant());
-    return json({ utilisateur: config.utilisateur, csrf: session.csrf }, 200, { 'Set-Cookie': cookie });
+    const { cookie, session } = sessions.ouvrir(membre.id, membre.session_gen, maintenant());
+    return json({ utilisateur: membre.identifiant, role: membre.role, csrf: session.csrf }, 200, { 'Set-Cookie': cookie });
   }
 
-  function identifier(r: Request): { auteur: Auteur; session: Session | null } {
+  async function inscription(r: Request): Promise<Response> {
+    memeOrigine(r);
+    garde.rythme('inscription ' + ip(r), 10);
+    const c = await corps(r, m.Inscription);
+    await assurerAdmin();
+    if (await estBloque(c.email, c.identifiant, empreinteIp(r)))
+      throw new ErreurApi(403, 'Cette inscription est refusée.', 'SBDB-ACCES');
+    const [mailPris] = await bd.q('select id from membres where email_norm = lower($1)', [c.email]);
+    if (mailPris) throw new ErreurApi(409, 'Cet e-mail est déjà utilisé.', 'SBDB-CONFLIT');
+    const hache = await hacherMotDePasse(c.motdepasse);
+    let cree: { id: number; identifiant: string; session_gen: number };
+    try {
+      const [n] = await bd.q(
+        `insert into membres (identifiant, nom, email, mot_de_passe, role, ip_empreinte, vu)
+         values ($1, $2, $3, $4, 'membre', $5, now())
+         returning id, identifiant, session_gen`,
+        [c.identifiant, c.nom, c.email, hache, empreinteIp(r)],
+      );
+      cree = n as { id: number; identifiant: string; session_gen: number };
+    } catch {
+      throw new ErreurApi(409, 'Cet identifiant est déjà pris.', 'SBDB-CONFLIT');
+    }
+    const { cookie, session } = sessions.ouvrir(cree.id, cree.session_gen, maintenant());
+    return json({ utilisateur: cree.identifiant, role: 'membre', csrf: session.csrf }, 201, { 'Set-Cookie': cookie });
+  }
+
+  async function assurerAdmin() {
+    const [n] = await bd.q('select count(*)::int as n from membres');
+    if (n!.n) return;
+    await bd.q(
+      `insert into membres (identifiant, nom, mot_de_passe, role, proprietaire) values ($1, $1, $2, 'admin', true)
+       on conflict (ident_norm) do nothing`,
+      [config.utilisateur, config.hache],
+    );
+  }
+
+  async function identifier(r: Request): Promise<{ auteur: Auteur; session: Session | null; membre: Membre | null }> {
     const porteur = /^Bearer\s+(\S+)$/i.exec(r.headers.get('authorization') ?? '')?.[1];
     if (porteur !== undefined) {
-      if (egal(porteur, config.jeton)) return { auteur: 'screenbox', session: null };
+      if (egal(porteur, config.jeton)) return { auteur: 'screenbox', session: null, membre: null };
       throw new ErreurApi(401, 'Jeton refusé.', 'SBDB-ACCES');
     }
     const session = sessions.lire(r.headers.get('cookie'), maintenant());
     if (!session) throw new ErreurApi(401, 'Connectez-vous.', 'SBDB-ACCES');
-    return { auteur: 'admin', session };
+    const [membre] = await bd.q(
+      'select id, identifiant, nom, role, actif, proprietaire, session_gen from membres where id = $1',
+      [session.membre],
+    );
+    if (!membre?.actif || membre.session_gen !== session.gen) throw new ErreurApi(401, 'Connectez-vous.', 'SBDB-ACCES');
+    return { auteur: 'admin', session, membre: membre as Membre };
   }
 
   async function admin(r: Request, url: URL): Promise<Response> {
@@ -246,8 +431,9 @@ export function creerApp(d: Dependances) {
     const cas = `${r.method} ${chemin}`;
     if (cas === 'POST connexion') return connexion(r);
     if (Number(r.headers.get('content-length') ?? 0) > CORPS_MAX) throw new ErreurApi(413, 'Envoi trop gros.', 'SBDB-DEMANDE');
+    if (cas === 'POST inscription') return inscription(r);
     garde.rythme('admin ' + ip(r), 1200);
-    const { auteur, session } = identifier(r);
+    const { auteur, session, membre } = await identifier(r);
     if (session && r.method !== 'GET') {
       memeOrigine(r);
       if (!egal(r.headers.get('x-csrf') ?? '', session.csrf))
@@ -258,7 +444,12 @@ export function creerApp(d: Dependances) {
     // ScreenBox : ces trois adresses seulement.
     switch (cas) {
       case 'GET moi':
-        return json({ utilisateur: session ? config.utilisateur : 'ScreenBox', csrf: session?.csrf ?? null });
+        return json({
+          utilisateur: session ? membre!.identifiant : 'ScreenBox',
+          role: membre?.role ?? 'screenbox',
+          premium: membre?.role === 'admin' || membre?.role === 'premium',
+          csrf: session?.csrf ?? null,
+        });
       case 'POST valider': {
         const v = await ecriture.valider(await corps(r, m.Validation));
         await purger('fiches');
@@ -273,19 +464,228 @@ export function creerApp(d: Dependances) {
       }
     }
     if (!session) throw new ErreurApi(403, 'Le jeton ne sert qu’à envoyer des fiches validées.', 'SBDB-ACCES');
+    const adminSeul = membre!.role === 'admin';
+    const premium = adminSeul || membre!.role === 'premium';
 
     const p = url.searchParams;
     const fini = async (x: unknown, statut = 200, ...plus: string[]) => {
       await purger('fiches', ...plus);
       return json(x, statut);
     };
+    const lectureCatalogue =
+      cas === 'GET jeux' || /^GET jeux\/\d{1,9}$/.test(cas) ||
+      cas === 'GET systemes' || /^GET systemes\/[a-z0-9-]{1,64}$/.test(cas) ||
+      cas === 'GET compagnies' || /^GET compagnies\/\d{1,9}$/.test(cas) ||
+      cas === 'GET fabricants' || /^GET fabricants\/\d{1,9}$/.test(cas) ||
+      cas === 'GET developpeurs' || /^GET developpeurs\/\d{1,9}$/.test(cas) ||
+      cas === 'GET editeurs' || /^GET editeurs\/\d{1,9}$/.test(cas) ||
+      cas === 'GET roms' || cas === 'GET genres';
+    const membreLibre =
+      cas === 'POST deconnexion' || cas === 'GET compte' || cas === 'POST compte/motdepasse' ||
+      cas === 'PUT compte' || cas === 'POST compte/avatar' || cas === 'GET compte/listes' ||
+      cas === 'POST compte/listes' || cas === 'GET compte/jeux' ||
+      /^GET avatar\/\d{1,9}$/.test(cas) || /^DELETE compte\/listes\/\d{1,9}\/(favori|souhait)$/.test(cas) ||
+      /^GET compte\/jeu\/\d{1,9}$/.test(cas) ||
+      cas === 'GET amis' || cas === 'GET amis/cherche' || cas === 'POST amis' ||
+      /^POST amis\/\d{1,9}\/(accepter|refuser)$/.test(cas) || /^DELETE amis\/\d{1,9}$/.test(cas) ||
+      lectureCatalogue;
+    if (!adminSeul && !membreLibre)
+      throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
     switch (cas) {
       case 'POST deconnexion':
         return json({ ok: true }, 200, { 'Set-Cookie': Sessions.fermer });
+      case 'GET compte': {
+        const [p] = await bd.q(
+          `select id, identifiant, nom, email, bio, role, proprietaire, presence, avatar_sha1, actif
+             from membres where id = $1`,
+          [membre!.id],
+        );
+        await bd.q('update membres set vu = now() where id = $1', [membre!.id]);
+        return json({
+          id: p!.id, identifiant: p!.identifiant, nom: p!.nom, email: p!.email, bio: p!.bio, role: p!.role,
+          proprietaire: p!.proprietaire, premium, presence: p!.presence,
+          avatar: p!.avatar_sha1 ? `/api/admin/avatar/${p!.id}` : null,
+        });
+      }
+      case 'PUT compte': {
+        const c = await corps(r, m.ProfilMaj);
+        if (c.email) {
+          const [pris] = await bd.q('select id from membres where email_norm = lower($1) and id <> $2', [c.email, membre!.id]);
+          if (pris) throw new ErreurApi(409, 'Cet e-mail est déjà utilisé.', 'SBDB-CONFLIT');
+        }
+        const [n] = await bd.q(
+          `update membres set nom = coalesce($2, nom), bio = coalesce($3, bio), email = coalesce($4, email),
+                  presence = coalesce($5, presence), maj = now()
+            where id = $1
+            returning id, identifiant, nom, email, bio, role, proprietaire, presence, avatar_sha1`,
+          [membre!.id, c.nom ?? null, c.bio ?? null, c.email ?? null, c.presence ?? null],
+        );
+        return json({ ...n, avatar: n!.avatar_sha1 ? `/api/admin/avatar/${n!.id}` : null, premium });
+      }
+      case 'POST compte/avatar': {
+        const brutAvatar = new Uint8Array(await r.arrayBuffer());
+        if (!brutAvatar.length || brutAvatar.length > 1024 ** 2) throw new ErreurApi(413, 'Avatar trop gros (1 Mo maximum).', 'SBDB-DEMANDE');
+        const format = m.reconnaitre(brutAvatar);
+        if (format !== 'png' && format !== 'jpg' && format !== 'webp') throw demande('Avatar : PNG, JPEG ou WebP.');
+        const sha1 = createHash('sha1').update(brutAvatar).digest('hex');
+        const cle = `${sha1.slice(0, 2)}/${sha1}.${format}`;
+        await stockage.ecrire(cle, brutAvatar, m.FORMATS[format]!);
+        await bd.q(
+          `insert into objets (sha1, cle, format, mime, taille, pret, orphelin) values ($1, $2, $3, $4, $5, true, null)
+           on conflict (sha1) do update set pret = true, orphelin = null`,
+          [sha1, cle, format, m.FORMATS[format], brutAvatar.length],
+        );
+        await bd.q('update membres set avatar_sha1 = $2, maj = now() where id = $1', [membre!.id, sha1]);
+        return json({ avatar: `/api/admin/avatar/${membre!.id}` });
+      }
+      case 'GET compte/listes': {
+        const lignes = await bd.q(
+          `select l.genre, j.id, j.titre, j.systeme_id, j.annee
+             from listes_membre l join jeux j on j.id = l.jeu_id
+            where l.membre_id = $1 order by l.cree desc`,
+          [membre!.id],
+        );
+        return json({
+          favoris: lignes.filter((l) => l.genre === 'favori'),
+          souhaits: lignes.filter((l) => l.genre === 'souhait'),
+        });
+      }
+      case 'POST compte/listes': {
+        const c = await corps(r, m.ListeJeu);
+        const [jeu] = await bd.q('select id from jeux where id = $1', [c.jeu]);
+        if (!jeu) throw inconnu('Jeu inconnu.');
+        await bd.q(
+          `insert into listes_membre (membre_id, jeu_id, genre) values ($1, $2, $3) on conflict do nothing`,
+          [membre!.id, c.jeu, c.genre],
+        );
+        return json({ ok: true }, 201);
+      }
+      case 'GET compte/jeux': {
+        const q = (p.get('q') ?? '').trim().slice(0, 60);
+        if (q.length < 2) return json({ jeux: [] });
+        return json({
+          jeux: await bd.q(
+            `select id, titre, systeme_id, annee from jeux
+              where titre_norm like '%' || normaliser($1) || '%'
+              order by titre_norm limit 20`,
+            [q],
+          ),
+        });
+      }
+      case 'POST compte/motdepasse': {
+        const c = await corps(r, m.MotDePasse);
+        const [row] = await bd.q('select mot_de_passe from membres where id = $1', [membre!.id]);
+        if (!row || !(await verifierMotDePasse(c.actuel, row.mot_de_passe)))
+          throw new ErreurApi(400, 'Mot de passe actuel incorrect.', 'SBDB-ACCES');
+        const hache = await hacherMotDePasse(c.nouveau);
+        const [maj] = await bd.q(
+          'update membres set mot_de_passe = $2, session_gen = session_gen + 1, maj = now() where id = $1 returning session_gen',
+          [membre!.id, hache],
+        );
+        const { cookie, session: neuve } = sessions.ouvrir(membre!.id, maj!.session_gen, maintenant());
+        return json({ ok: true, csrf: neuve.csrf }, 200, { 'Set-Cookie': cookie });
+      }
+      case 'GET amis': {
+        const moi = membre!.id;
+        const lignes = await bd.q(
+          `select m.id, m.identifiant, m.nom, m.presence, m.avatar_sha1, a.statut, a.de, a.vers
+             from amities a
+             join membres m on m.id = case when a.de = $1 then a.vers else a.de end
+            where (a.de = $1 or a.vers = $1) and m.actif
+            order by m.ident_norm`,
+          [moi],
+        );
+        const vue = (l: any) => ({
+          id: l.id, identifiant: l.identifiant, nom: l.nom,
+          presence: presenceVue(l.presence, false),
+          avatar: l.avatar_sha1 ? `/api/admin/avatar/${l.id}` : null,
+        });
+        return json({
+          amis: lignes.filter((l) => l.statut === 'accepte').map(vue),
+          recues: lignes.filter((l) => l.statut === 'attente' && l.vers === moi).map(vue),
+          envoyees: lignes.filter((l) => l.statut === 'attente' && l.de === moi).map(vue),
+        });
+      }
+      case 'GET amis/cherche': {
+        const q = (p.get('q') ?? '').trim().slice(0, 40);
+        if (q.length < 2) return json({ membres: [] });
+        return json({
+          membres: await bd.q(
+            `select id, identifiant, nom from membres
+              where actif and id <> $1 and (ident_norm like $2 or lower(nom) like $2)
+              order by ident_norm limit 20`,
+            [membre!.id, `%${q.toLowerCase().replace(/[%_]/g, '')}%`],
+          ),
+        });
+      }
+      case 'POST amis': {
+        const c = await corps(r, m.AmiDemande);
+        const [cible] = await bd.q('select id, identifiant, nom, actif from membres where ident_norm = lower($1)', [c.identifiant]);
+        if (!cible?.actif) throw inconnu('Membre inconnu.');
+        if (cible.id === membre!.id) throw demande('On ne s’ajoute pas soi-même.');
+        const [deja] = await bd.q(
+          `select de, vers, statut from amities
+            where (de = $1 and vers = $2) or (de = $2 and vers = $1)`,
+          [membre!.id, cible.id],
+        );
+        if (deja?.statut === 'accepte') throw new ErreurApi(409, 'Vous êtes déjà amis.', 'SBDB-CONFLIT');
+        if (deja?.statut === 'attente' && deja.de === membre!.id) throw new ErreurApi(409, 'Demande déjà envoyée.', 'SBDB-CONFLIT');
+        if (deja?.statut === 'attente' && deja.vers === membre!.id) {
+          await bd.q(`update amities set statut = 'accepte' where de = $1 and vers = $2`, [cible.id, membre!.id]);
+          return json({ ok: true, statut: 'accepte' });
+        }
+        await bd.q(`insert into amities (de, vers, statut) values ($1, $2, 'attente')`, [membre!.id, cible.id]);
+        return json({ ok: true, statut: 'attente' }, 201);
+      }
+      case 'GET membres': {
+        if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+        const lignes = await bd.q(
+          `select id, identifiant, nom, email, role, actif, proprietaire, presence, avatar_sha1, cree
+             from membres order by ident_norm`,
+        );
+        return json({
+          membres: lignes.map((m) => ({
+            ...m,
+            avatar: m.avatar_sha1 ? `/api/admin/avatar/${m.id}` : null,
+          })),
+        });
+      }
+      case 'GET liste-noire': {
+        if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+        return json({
+          entrees: await bd.q(
+            `select id, email_norm, ident_norm, motif, membre_id, cree,
+                    (ip_empreinte is not null) as ip, (combo is not null) as combo
+               from liste_noire order by id desc limit 200`,
+          ),
+        });
+      }
+      case 'POST liste-noire': {
+        if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+        const c = await corps(r, m.ListeNoireAjout);
+        let email = c.email ?? '';
+        let identifiant = c.identifiant ?? '';
+        let ipHash: string | null = null;
+        if (c.membre) {
+          const [cible] = await bd.q('select id, identifiant, email, ip_empreinte, proprietaire from membres where id = $1', [c.membre]);
+          if (!cible) throw inconnu('Membre inconnu.');
+          if (cible.proprietaire) throw demande('Le propriétaire ne peut pas être bloqué.');
+          email = email || cible.email;
+          identifiant = identifiant || cible.identifiant;
+          ipHash = cible.ip_empreinte;
+          await bd.q('update membres set actif = false, session_gen = session_gen + 1, maj = now() where id = $1', [cible.id]);
+        }
+        if (!email && !identifiant && !ipHash) throw demande('Indiquez un e-mail, un pseudo ou un membre.');
+        await inscrireListeNoire({ email, identifiant, ip: ipHash, motif: c.motif, membre: c.membre ?? null });
+        return json({ ok: true }, 201);
+      }
       case 'GET tableau': {
+        if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
         const menage = await ecriture.menage().catch(() => null);
         const [[n], parSysteme, recents, e] = await Promise.all([
           bd.q(`select (select count(*) from jeux)::int as jeux, (select count(*) from systemes)::int as systemes,
+                  (select count(*) from fabricants)::int as fabricants, (select count(*) from developpeurs)::int as developpeurs,
+                  (select count(*) from editeurs)::int as editeurs, (select count(*) from compagnies)::int as compagnies,
                   (select count(*) from roms)::int as roms,
                   (select count(*) from medias join objets using (sha1) where pret)::int as medias,
                   (select count(*) from jeux j where not exists
@@ -299,10 +699,56 @@ export function creerApp(d: Dependances) {
         ]);
         return json({ nombres: n, parSysteme, recents, etat: e, menage });
       }
+      case 'GET fabricants':
+      case 'GET developpeurs':
+      case 'GET editeurs': {
+        const genre = chemin as lecture.GenreSociete;
+        const t = genre;
+        return json({
+          [genre]: await bd.q(`select x.id, x.nom, x.pays, x.annee, x.site, x.notes, x.ss_id, x.ss_nom,
+              x.jeux_edites, x.jeux_developpes, x.hacks, x.scrape,
+              (select m.id from medias_societes m join objets o using (sha1)
+                where m.genre = $1 and m.societe_id = x.id and m.type = 'logo' and o.pret limit 1) as logo,
+              (select count(*) from ${genre === 'fabricants' ? 'systemes' : 'jeux'} l
+                where l.${genre === 'fabricants' ? 'fabricant_id' : genre === 'developpeurs' ? 'developpeur_id' : 'editeur_id'} = x.id)::int as nombre
+              from ${t} x order by x.nom_norm, x.id`, [genre]),
+        });
+      }
+      case 'GET compagnies':
+        return listeCompagnies(p);
+      case 'POST compagnies':
+        return fini(await ecriture.enregistrerSociete('compagnies', await corps(r, m.Societe), null, auteur), 201);
+      case 'GET roms':
+        return listeRoms(p);
+      case 'POST roms/lot':
+        return fini(await ecriture.importerRoms(await corps(r, m.LotRoms), auteur), 201);
+      case 'POST fabricants':
+      case 'POST developpeurs':
+      case 'POST editeurs':
+        return fini(await ecriture.enregistrerSociete(chemin as lecture.GenreSociete, await corps(r, m.Societe), null, auteur), 201);
+      case 'GET genres': {
+        const genres = await bd.q(
+          `select j.genre as nom, count(*)::int as jeux from jeux j
+            where j.genre <> '' group by j.genre order by jeux desc, j.genre`,
+        );
+        return json({ genres });
+      }
       case 'GET systemes':
         return json({
-          systemes: await bd.q(`select s.id, s.nom, s.fabricant, s.categorie, s.annee, s.ordre, s.alias,
-                                  (select count(*) from jeux j where j.systeme_id = s.id)::int as jeux
+          systemes: await bd.q(`select s.id, s.nom, s.fabricant, s.fabricant_id, s.categorie, s.annee, s.ordre, s.alias, s.lanceurs, s.ss_id,
+                                  (select count(*) from jeux j where j.systeme_id = s.id)::int as jeux,
+                                  coalesce(
+                                    (select m.id from medias_systemes m join objets o using (sha1)
+                                      where m.systeme_id = s.id and m.type in ('logo', 'wheel') and o.pret
+                                        and o.format not in ('svg', 'ai')
+                                      order by case m.type when 'logo' then 0 else 1 end, m.id limit 1),
+                                    (select m.id from medias_societes m join objets o using (sha1)
+                                      where m.genre = 'fabricants' and m.societe_id = s.fabricant_id and m.type = 'logo' and o.pret
+                                      limit 1)
+                                  ) as logo,
+                                  exists(select 1 from medias_systemes m join objets o using (sha1)
+                                          where m.systeme_id = s.id and m.type in ('logo', 'wheel') and o.pret
+                                            and o.format not in ('svg', 'ai')) as logo_systeme
                                   from systemes s order by s.ordre, s.nom`),
         });
       case 'POST systemes':
@@ -352,8 +798,118 @@ export function creerApp(d: Dependances) {
       }
     }
 
+    const amiActe = /^amis\/(\d{1,9})\/(accepter|refuser)$/.exec(chemin);
+    if (amiActe && r.method === 'POST') {
+      const id = Number(amiActe[1]);
+      const [lien] = await bd.q(`select de, vers, statut from amities where de = $1 and vers = $2`, [id, membre!.id]);
+      if (!lien || lien.statut !== 'attente') throw inconnu('Demande inconnue.');
+      if (amiActe[2] === 'accepter') await bd.q(`update amities set statut = 'accepte' where de = $1 and vers = $2`, [id, membre!.id]);
+      else await bd.q(`delete from amities where de = $1 and vers = $2`, [id, membre!.id]);
+      return json({ ok: true });
+    }
+    const amiLien = /^amis\/(\d{1,9})$/.exec(chemin);
+    if (amiLien && r.method === 'DELETE') {
+      const id = Number(amiLien[1]);
+      await bd.q(`delete from amities where (de = $1 and vers = $2) or (de = $2 and vers = $1)`, [membre!.id, id]);
+      return json({ ok: true });
+    }
+    const avatarVu = /^avatar\/(\d{1,9})$/.exec(chemin);
+    if (avatarVu && r.method === 'GET') {
+      const id = Number(avatarVu[1]);
+      const [o] = await bd.q(
+        `select o.cle, o.mime, o.taille, o.sha1 from membres m join objets o on o.sha1 = m.avatar_sha1
+          where m.id = $1 and m.actif and o.pret`,
+        [id],
+      );
+      if (!o) throw inconnu('Avatar inconnu.');
+      const l = await stockage.lire(o.cle);
+      return new Response(l.corps, {
+        status: 200,
+        headers: { ...SURETE, 'Content-Type': o.mime, 'Cache-Control': 'private, max-age=60', ETag: `"${o.sha1}"` },
+      });
+    }
+    const listeRetrait = /^compte\/listes\/(\d{1,9})\/(favori|souhait)$/.exec(chemin);
+    if (listeRetrait && r.method === 'DELETE') {
+      await bd.q('delete from listes_membre where membre_id = $1 and jeu_id = $2 and genre = $3', [
+        membre!.id, Number(listeRetrait[1]), listeRetrait[2],
+      ]);
+      return json({ ok: true });
+    }
+    const jeuMembre = /^compte\/jeu\/(\d{1,9})$/.exec(chemin);
+    if (jeuMembre && r.method === 'GET') {
+      const [j] = await bd.q('select id, titre, systeme_id, annee, genre from jeux where id = $1', [Number(jeuMembre[1])]);
+      if (!j) throw inconnu('Jeu inconnu.');
+      return json(j);
+    }
+    const noireId = /^liste-noire\/(\d{1,9})$/.exec(chemin);
+    if (noireId && r.method === 'DELETE') {
+      if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+      await bd.q('delete from liste_noire where id = $1', [Number(noireId[1])]);
+      return json({ ok: true });
+    }
+    const majMembre = /^membres\/(\d{1,9})$/.exec(chemin);
+    if (majMembre) {
+      if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+      const id = Number(majMembre[1]);
+      if (r.method === 'PUT') {
+        const c = await corps(r, m.MembreMaj);
+        const [cible] = await bd.q('select id, identifiant, email, ip_empreinte, proprietaire, role from membres where id = $1', [id]);
+        if (!cible) throw inconnu('Membre inconnu.');
+        if (cible.proprietaire && c.role && c.role !== 'admin') throw demande('Le propriétaire reste administrateur.');
+        if (cible.proprietaire && c.actif === false) throw demande('Le propriétaire ne peut pas être désactivé.');
+        const [n] = await bd.q(
+          `update membres set nom = coalesce($2, nom), role = coalesce($3, role), actif = coalesce($4, actif),
+                  session_gen = case when $4 = false then session_gen + 1 else session_gen end, maj = now()
+            where id = $1 returning id, identifiant, nom, role, actif, proprietaire`,
+          [id, c.nom ?? null, c.role ?? null, c.actif ?? null],
+        );
+        if (c.actif === false)
+          await inscrireListeNoire({
+            email: cible.email, identifiant: cible.identifiant, ip: cible.ip_empreinte,
+            motif: 'Compte désactivé', membre: cible.id,
+          });
+        return json(n);
+      }
+    }
+    const mediaSys = /^medias-systemes\/(\d{1,9})$/.exec(chemin);
+    if (mediaSys && r.method === 'DELETE') {
+      if (!adminSeul) throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+      return fini(await ecriture.supprimerMediaSysteme(Number(mediaSys[1])), 200, `media-systeme-${mediaSys[1]}`);
+    }
+    const societe = /^(fabricants|developpeurs|editeurs|compagnies)\/(\d{1,9})$/.exec(chemin);
+    if (societe) {
+      const genre = societe[1] as lecture.GenreFiche, id = Number(societe[2]);
+      if (r.method === 'GET') {
+        if (genre === 'compagnies') {
+          const [f] = await bd.q('select fiche_compagnie($1) as f', [id]);
+          if (!f?.f) throw inconnu('Fiche inconnue.');
+          return json({ fiche: f.f, ...(await lecture.liensCompagnie(bd, id)) });
+        }
+        const [f] = await bd.q('select fiche_societe($1, $2) as f', [genre, id]);
+        if (!f?.f) throw inconnu('Fiche inconnue.');
+        return json({ fiche: f.f, ...(await lecture.liensSociete(bd, genre as lecture.GenreSociete, id)) });
+      }
+      if (r.method === 'PUT') return fini(await ecriture.enregistrerSociete(genre, await corps(r, m.Societe), id, auteur));
+      if (r.method === 'DELETE') return fini(await ecriture.supprimerSociete(genre, id, auteur));
+    }
+    if (!adminSeul && !membreLibre)
+      throw new ErreurApi(403, 'Réservé à l’administrateur.', 'SBDB-ACCES');
+    const finSys = /^systemes\/([a-z0-9-]{1,64})\/medias\/fin$/.exec(chemin);
+    if (finSys && r.method === 'POST') {
+      const f = await corps(r, z.object({ medias: z.array(z.string().regex(/^[0-9a-f]{40}$/)).max(40).optional() }));
+      return fini({ medias: await ecriture.terminerSysteme(finSys[1]!, f.medias) });
+    }
     const [, objet, cleTexte, suite] = /^(jeux|systemes|medias)\/([a-z0-9-]{1,64})(\/medias)?$/.exec(chemin) ?? [];
+    if (objet === 'systemes' && suite && r.method === 'POST') {
+      const liste = await corps(r, z.object({ medias: z.array(m.MediaSysteme).min(1).max(40) }));
+      return fini({ medias: await ecriture.preparerSysteme(cleTexte!, liste.medias, premium) });
+    }
     if (objet === 'systemes' && !suite) {
+      if (r.method === 'GET') {
+        const [f] = await bd.q('select fiche_systeme($1) as f', [cleTexte]);
+        if (!f?.f) throw inconnu('Système inconnu.');
+        return json({ fiche: f.f });
+      }
       if (r.method === 'DELETE') return fini(await ecriture.supprimerSysteme(cleTexte!, auteur));
       if (r.method === 'PUT') {
         const s = await corps(r, m.Systeme);
@@ -400,6 +956,82 @@ export function creerApp(d: Dependances) {
   const TRIS: Record<string, string> = {
     titre: 'j.titre_norm', systeme: 's.nom', annee: 'j.annee', note: 'j.note', maj: 'j.maj',
   };
+  const pageDe = (p: URLSearchParams) => Math.min(Math.max(Number.parseInt(p.get('page') ?? '1', 10) || 1, 1), 100_000);
+  const alphaDe = (p: URLSearchParams) => {
+    const a = (p.get('alpha') ?? '').toUpperCase();
+    return a === '0' || /^[A-Z]$/.test(a) ? a : '';
+  };
+  const filtreAlpha = (col: string, n: number) =>
+    `($${n} = '' or ($${n} = '0' and ${col} !~ '^[a-z]') or ($${n} <> '0' and ${col} like lower($${n}) || '%'))`;
+  const comptesLettres = async (from: string, ou: string, params: unknown[], col: string) => {
+    const rows = await bd.q(
+      `select case when ${col} ~ '^[a-z]' then upper(left(${col}, 1)) else '0' end as l, count(*)::int as n
+         ${from} ${ou} group by 1`,
+      params,
+    );
+    const lettres: Record<string, number> = { '': 0 };
+    for (const r of rows) {
+      lettres[r.l] = r.n;
+      lettres[''] += r.n;
+    }
+    return lettres;
+  };
+
+  async function listeCompagnies(p: URLSearchParams) {
+    const texte = (p.get('recherche') ?? '').replace(/\u0000/g, '').trim().slice(0, 200);
+    const page = pageDe(p);
+    const taille = 60;
+    const params = [texte, alphaDe(p)];
+    const ou = `where ($1 = '' or c.nom_norm like '%' || normaliser($1) || '%' or c.ss_nom ilike '%' || $1 || '%')
+      and ($2 = '' or ($2 = '0' and c.nom !~ '^[[:alpha:]]') or ($2 <> '0' and lower(c.nom_norm) like lower($2) || '%'))`;
+    const ouLettres = `where ($1 = '' or c.nom_norm like '%' || normaliser($1) || '%' or c.ss_nom ilike '%' || $1 || '%')`;
+    const [compagnies, [n], lettres] = await Promise.all([
+      bd.q(
+        `select c.id, c.nom, c.pays, c.annee, c.site, c.ss_id, c.ss_nom, c.jeux_edites, c.jeux_developpes, c.hacks, c.logo, c.logo_mono,
+                (select m.id from medias_societes m join objets o using (sha1)
+                  where m.genre = 'compagnies' and m.societe_id = c.id and m.type = 'logo' and o.pret limit 1) as logo_id
+           from compagnies c ${ou} order by c.nom_norm, c.id limit ${taille} offset ${(page - 1) * taille}`,
+        params,
+      ),
+      bd.q(`select count(*)::int as n from compagnies c ${ou}`, params),
+      comptesLettres('from compagnies c', ouLettres, [texte], 'c.nom_norm'),
+    ]);
+    return json({ compagnies, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), lettres });
+  }
+
+  async function listeRoms(p: URLSearchParams) {
+    const texte = (p.get('recherche') ?? '').replace(/\u0000/g, '').trim().slice(0, 200);
+    const systeme = (p.get('systeme') ?? '').slice(0, 64);
+    const page = pageDe(p);
+    const taille = 50;
+    const dump = (p.get('dump') ?? '').slice(0, 20);
+    const langue = (p.get('langue') ?? '').slice(0, 12);
+    const params = [texte, systeme, alphaDe(p), dump, langue];
+    const filtreDump = (n: number) => `($${n} = '' or r.dump = $${n})`;
+    const filtreLangue = (n: number) => `($${n} = '' or ($${n} = 'multi' and cardinality(r.langues) > 1) or ($${n} = 'mono' and cardinality(r.langues) = 1)
+        or ($${n} = 'sans' and cardinality(r.langues) = 0) or ($${n} <> 'multi' and $${n} <> 'mono' and $${n} <> 'sans' and $${n} = any(r.langues)))`;
+    const ou = `where ($1 = '' or r.nom_norm like '%' || lower($1) || '%' or j.titre_norm like '%' || normaliser($1) || '%'
+        or r.crc = lower($1) or r.md5 = lower($1) or r.sha1 = lower($1))
+      and ($2 = '' or r.systeme_id = $2)
+      and ${filtreDump(4)} and ${filtreLangue(5)}
+      and ${filtreAlpha('r.nom_norm', 3)}`;
+    const ouLettres = `where ($1 = '' or r.nom_norm like '%' || lower($1) || '%' or j.titre_norm like '%' || normaliser($1) || '%'
+        or r.crc = lower($1) or r.md5 = lower($1) or r.sha1 = lower($1))
+      and ($2 = '' or r.systeme_id = $2)
+      and ${filtreDump(3)} and ${filtreLangue(4)}`;
+    const [roms, [n], lettres] = await Promise.all([
+      bd.q(
+        `select r.id, r.nom, r.taille, r.crc, r.md5, r.sha1, r.dump, r.langues, r.systeme_id, s.nom as systeme_nom, j.id as jeu_id, j.titre
+           from roms r join jeux j on j.id = r.jeu_id join systemes s on s.id = r.systeme_id
+           ${ou} order by r.nom_norm, r.id limit ${taille} offset ${(page - 1) * taille}`,
+        params,
+      ),
+      bd.q(`select count(*)::int as n from roms r join jeux j on j.id = r.jeu_id ${ou}`, params),
+      comptesLettres('from roms r join jeux j on j.id = r.jeu_id', ouLettres, [texte, systeme, dump, langue], 'r.nom_norm'),
+    ]);
+    return json({ roms, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), lettres });
+  }
+
   async function listeJeux(p: URLSearchParams) {
     const texte = (p.get('recherche') ?? '').replace(/\u0000/g, '').trim().slice(0, 200);
     const tri = TRIS[p.get('tri') ?? ''];
@@ -407,16 +1039,30 @@ export function creerApp(d: Dependances) {
     const page = Math.min(Math.max(Number.parseInt(p.get('page') ?? '1', 10) || 1, 1), 100_000);
     const taille = 50;
     const manque = p.get('manque') ?? '';
-    const ou = `where ($1 = '' or ${CHERCHE_ADMIN}) and ($2 = '' or j.systeme_id = $2)
+    const dump = (p.get('dump') ?? '').slice(0, 20);
+    const langue = (p.get('langue') ?? '').slice(0, 12);
+    const filtreDump = (d: number) => `($${d} = '' or exists (select 1 from roms r where r.jeu_id = j.id and r.dump = $${d}))`;
+    const filtreLangue = (d: number) => `($${d} = '' or exists (select 1 from roms r where r.jeu_id = j.id and (
+        ($${d} = 'multi' and cardinality(r.langues) > 1) or ($${d} = 'mono' and cardinality(r.langues) = 1)
+        or ($${d} = 'sans' and cardinality(r.langues) = 0) or ($${d} <> 'multi' and $${d} <> 'mono' and $${d} <> 'sans' and $${d} = any(r.langues)))))`;
+    const base = (d: number, l: number, g: number) => `where ($1 = '' or ${CHERCHE_ADMIN}) and ($2 = '' or j.systeme_id = $2)
       and ($3 <> 'texte' or not exists (select 1 from textes t where t.jeu_id = j.id))
-      and ($3 in ('', 'texte') or not exists (select 1 from medias m where m.jeu_id = j.id and m.type = $3))`;
-    const params = [m.cle(texte) ? texte : '', (p.get('systeme') ?? '').slice(0, 64), manque.slice(0, 40)];
+      and ($3 in ('', 'texte') or not exists (select 1 from medias m where m.jeu_id = j.id and m.type = $3))
+      and ($4 = '' or j.developpeur_id = nullif($4, '')::integer) and ($5 = '' or j.editeur_id = nullif($5, '')::integer)
+      and ($${g} = '' or j.genre = $${g})
+      and ${filtreDump(d)} and ${filtreLangue(l)}`;
+    const ouBase = base(7, 8, 9);
+    const ouLettres = base(6, 7, 8);
+    const ou = `${ouBase} and ${filtreAlpha('j.titre_norm', 6)}`;
+    const nombre = (n: string) => (/^\d{1,9}$/.test(p.get(n) ?? '') ? p.get(n)! : '');
+    const params = [m.cle(texte) ? texte : '', (p.get('systeme') ?? '').slice(0, 64), manque.slice(0, 40), nombre('developpeur'), nombre('editeur'), alphaDe(p), dump, langue, (p.get('genre') ?? '').slice(0, 200)];
     const ordre = tri ? `${tri} ${sens} nulls last, j.id` : texte ? lecture.PERTINENCE : 'j.titre_norm, j.id';
-    const [jeux, [n]] = await Promise.all([
+    const [jeux, [n], lettres] = await Promise.all([
       bd.q(`${LISTE} ${ou} order by ${ordre} limit ${taille} offset ${(page - 1) * taille}`, params),
       bd.q(`select count(*)::int as n from jeux j ${ou}`, params),
+      comptesLettres('from jeux j', ouLettres, [params[0], params[1], params[2], params[3], params[4], dump, langue, params[8]], 'j.titre_norm'),
     ]);
-    return json({ jeux, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)) });
+    return json({ jeux, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), lettres });
   }
   const CHERCHE_ADMIN = `(normaliser($1) <> '' and ${lecture.CHERCHE})`;
 

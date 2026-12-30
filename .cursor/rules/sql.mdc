@@ -1,0 +1,14 @@
+---
+description: SQL et migrations ScreenBox DB
+globs: migrations/**,serveur/**,scripts/**
+alwaysApply: false
+---
+
+# SQL
+
+- Une migration appliquée ne se modifie plus. Nouveau fichier `migrations/NNN_*.sql`.
+- Pas de `DROP` / `TRUNCATE` / réécriture destructive sans validation humaine.
+- `normaliser()` pour tout rapprochement de nom. Unicité : `nom_norm`.
+- Écriture de jeu : `poser()`. Écriture de système : `enregistrerSysteme`. Société : `assurer_*` puis mise à jour.
+- Journaliser créer / modifier / supprimer. `annuler` doit connaître les sociétés.
+- Détail : `docs/SCHEMA.md`, skill `db-migrations`.

@@ -16,6 +16,9 @@
     "secrets": "tsx scripts/secrets.ts",
     "migrer": "tsx scripts/migrer.ts",
     "systemes": "tsx scripts/systemes.ts",
+    "societes": "tsx scripts/societes.ts",
+    "societes:roles": "tsx scripts/societes.ts --roles",
+    "lanceurs": "tsx scripts/noms-lanceurs.ts",
     "variables": "tsx scripts/variables-vercel.ts",
     "essai": "tsx scripts/essai-production.ts",
     "essai:navigateur": "tsx scripts/essai-navigateur.ts",
@@ -26,6 +29,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@kam3leon/k3ui": "^3.0.1",
     "@vercel/functions": "^4.0.8",
     "pg": "^8.23.1",
     "preact": "^11.3.0",
@@ -33,7 +37,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
-    "@fontsource-variable/roboto-flex": "^6.0.1",
+    "@fontsource-variable/google-sans-flex": "^6.0.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "playwright-core": "^1.66.1",

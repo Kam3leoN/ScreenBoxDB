@@ -1,0 +1,42 @@
+---
+name: catalogue-ingest
+description: Enrich ScreenBox DB company records from allowed HTML pages. Use when scraping manufacturers, developers, or publishers already stored in the database.
+---
+
+# Ingest compagnies
+
+## Périmètre
+
+- Catalogue `compagnies` : toutes les fiches (`companies.php`, pagination `alpha` / `numpage`).
+- Rôles déjà présents (`fabricants`, `developpeurs`, `editeurs`) : les relier au catalogue.
+- Données : `ss_id`, nom externe, compteurs (édités, développés, hacks), logos raster.
+- Les systèmes, jeux et ROM affichés restent ceux de ScreenBox DB. Pas d’import du catalogue mondial des ROM.
+
+## Réseau
+
+- Hôtes : uniquement ceux de `HOTES_SS` dans `serveur/catalogue-source.ts`.
+- Refuser toute redirection hors de ces hôtes.
+- User-Agent `ScreenBoxDB/1.0`. Au moins 1 s entre deux appels.
+- Identifiants développeur : variables d’environnement ou fichier local hors Git. Ne jamais les journaliser.
+
+## Correspondance
+
+1. Chercher le nom (`companies.php`, POST `recherchecompagnie`).
+2. Retenir l’égalité `normaliser(nom)`.
+3. Alias prudents seulement s’ils sont listés dans le script.
+4. Catégories ScreenBox sans société réelle (`Ports`, `Arcade`, `Various`…) : ne pas forcer une fiche.
+
+## Logos
+
+Télécharger `logo-monochrome` et `wheel` si présents. PNG/JPEG/WebP/GIF, 2 Mo au plus. SVG refusé. Recalculer le SHA-1. Stocker dans `objets` + `medias_societes`.
+
+## Commande
+
+```powershell
+npm run societes
+npm run societes:roles
+npm run societes -- --sans-logos
+npm run societes -- --logos-catalogue
+```
+
+Ne pas lancer contre la production sans accord humain.

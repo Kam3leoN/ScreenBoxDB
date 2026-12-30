@@ -1,4 +1,4 @@
-// Lecture publique, aux mêmes formes que ScreenScraper api2.
+// Lecture publique, au format api2.
 import type { Requetes } from './bd.js';
 import { demande, inconnu } from './erreurs.js';
 import { cle } from './modeles.js';
@@ -27,7 +27,9 @@ export interface FicheJeu {
   annee: number | null;
   joueurs: string;
   developpeur: string;
+  developpeur_id?: number | null;
   editeur: string;
+  editeur_id?: number | null;
   genre: string;
   note: number | null;
   source: string;
@@ -53,8 +55,8 @@ export function publier(f: FicheJeu, nomSysteme: string, adresse: string) {
     id: String(f.id),
     noms: [...parRegion].filter(([, s]) => s.titre).map(([region, s]) => ({ region, text: s.titre })),
     systeme: { id: f.systeme, text: nomSysteme },
-    editeur: { text: f.editeur },
-    developpeur: { text: f.developpeur },
+    editeur: { id: f.editeur_id ? String(f.editeur_id) : '', text: f.editeur },
+    developpeur: { id: f.developpeur_id ? String(f.developpeur_id) : '', text: f.developpeur },
     joueurs: { text: f.joueurs },
     note: { text: f.note === null ? '' : String(f.note) },
     synopsis: langues.map((langue) => ({ langue, text: f.textes[langue] })),
@@ -175,6 +177,121 @@ export async function jeuRecherche(bd: Requetes, p: URLSearchParams, adresse: st
   return { header: enTete, response: { jeux: lignes.map((l) => publier(l.f, l.nom, adresse)) } };
 }
 
+const SOCIETES = {
+  fabricants: { table: 'fabricants', lien: 'systemes', cle: 'fabricant_id' },
+  developpeurs: { table: 'developpeurs', lien: 'jeux', cle: 'developpeur_id' },
+  editeurs: { table: 'editeurs', lien: 'jeux', cle: 'editeur_id' },
+} as const;
+export type GenreSociete = keyof typeof SOCIETES;
+export type GenreFiche = GenreSociete | 'compagnies';
+
+export async function societesListe(bd: Requetes, genre: GenreSociete) {
+  const s = SOCIETES[genre];
+  const lignes = await bd.q(
+    `select x.id, x.nom, x.pays, x.annee, x.site, x.ss_id, x.ss_nom, x.jeux_edites, x.jeux_developpes, x.hacks,
+            (select count(*) from ${s.lien} l where l.${s.cle} = x.id)::int as nombre
+       from ${s.table} x order by x.nom_norm, x.id`,
+  );
+  return {
+    header: enTete,
+    response: {
+      [genre]: lignes.map((x) => ({
+        id: String(x.id), nom: x.nom, pays: x.pays, annee: x.annee === null ? '' : String(x.annee),
+        site: x.site, ss_id: x.ss_id ? String(x.ss_id) : '', ss_nom: x.ss_nom,
+        jeux_edites: x.jeux_edites === null ? '' : String(x.jeux_edites),
+        jeux_developpes: x.jeux_developpes === null ? '' : String(x.jeux_developpes),
+        hacks: x.hacks === null ? '' : String(x.hacks),
+        [s.lien]: x.nombre,
+      })),
+    },
+  };
+}
+
+export async function societeInfos(bd: Requetes, genre: GenreSociete, id: number, adresse: string) {
+  const [f] = await bd.q('select fiche_societe($1, $2) as f', [genre, id]);
+  if (!f?.f) throw inconnu('Compagnie inconnue.');
+  const fiche = f.f as Record<string, unknown> & { medias: { id: number; type: string; sha1: string; format: string; taille: number }[] };
+  const { systemes, jeux } = await liensSociete(bd, genre, id);
+  return {
+    header: enTete,
+    response: {
+      societe: {
+        ...fiche,
+        id: String(fiche.id),
+        ss_id: fiche.ss_id ? String(fiche.ss_id) : '',
+        medias: (fiche.medias ?? []).map((m) => ({
+          type: m.type, format: m.format, sha1: m.sha1, size: String(m.taille),
+          url: `${adresse}/api2/mediaSociete.php?media=${m.id}`,
+        })),
+        systemes,
+        jeux,
+      },
+    },
+  };
+}
+
+export async function liensSociete(bd: Requetes, genre: GenreSociete, id: number) {
+  if (genre === 'fabricants') {
+    const systemes = await bd.q(
+      `select s.id, s.nom, s.categorie, s.annee, (select count(*) from jeux j where j.systeme_id = s.id)::int as jeux
+         from systemes s where s.fabricant_id = $1 order by s.ordre, s.nom`,
+      [id],
+    );
+    const jeux = await bd.q(
+      `select j.id, j.titre, j.systeme_id as systeme, s.nom as systeme_nom, j.annee
+         from jeux j join systemes s on s.id = j.systeme_id
+        where s.fabricant_id = $1 order by j.titre_norm, j.id limit 500`,
+      [id],
+    );
+    return { systemes, jeux };
+  }
+  const cle = genre === 'developpeurs' ? 'developpeur_id' : 'editeur_id';
+  const jeux = await bd.q(
+    `select j.id, j.titre, j.systeme_id as systeme, s.nom as systeme_nom, j.annee
+       from jeux j join systemes s on s.id = j.systeme_id
+      where j.${cle} = $1 order by j.titre_norm, j.id limit 500`,
+    [id],
+  );
+  const systemes = await bd.q(
+    `select s.id, s.nom, s.categorie, s.annee, count(*)::int as jeux
+       from jeux j join systemes s on s.id = j.systeme_id
+      where j.${cle} = $1 group by s.id order by s.nom`,
+    [id],
+  );
+  return { systemes, jeux };
+}
+
+export async function liensCompagnie(bd: Requetes, id: number) {
+  const [c] = await bd.q('select nom_norm, ss_id from compagnies where id = $1', [id]);
+  if (!c) return { systemes: [], jeux: [], roles: [] };
+  const roles = await bd.q(
+    `select 'fabricants' as genre, id, nom from fabricants where nom_norm = $1 or ($2::integer is not null and ss_id = $2)
+     union all
+     select 'developpeurs', id, nom from developpeurs where nom_norm = $1 or ($2::integer is not null and ss_id = $2)
+     union all
+     select 'editeurs', id, nom from editeurs where nom_norm = $1 or ($2::integer is not null and ss_id = $2)`,
+    [c.nom_norm, c.ss_id],
+  );
+  const systemes = await bd.q(
+    `select s.id, s.nom, s.categorie, s.annee, (select count(*) from jeux j where j.systeme_id = s.id)::int as jeux
+       from systemes s join fabricants f on f.id = s.fabricant_id
+      where f.nom_norm = $1 or ($2::integer is not null and f.ss_id = $2)
+      order by s.ordre, s.nom`,
+    [c.nom_norm, c.ss_id],
+  );
+  const jeux = await bd.q(
+    `select j.id, j.titre, j.systeme_id as systeme, s.nom as systeme_nom, j.annee
+       from jeux j join systemes s on s.id = j.systeme_id
+       left join developpeurs d on d.id = j.developpeur_id
+       left join editeurs e on e.id = j.editeur_id
+      where d.nom_norm = $1 or e.nom_norm = $1
+         or ($2::integer is not null and (d.ss_id = $2 or e.ss_id = $2))
+      order by j.titre_norm, j.id limit 500`,
+    [c.nom_norm, c.ss_id],
+  );
+  return { systemes, jeux, roles };
+}
+
 export async function systemesListe(bd: Requetes) {
   const lignes = await bd.q('select * from systemes order by ordre, id');
   const ids = new Set(lignes.map((s) => cle(s.id)));
@@ -185,13 +302,21 @@ export async function systemesListe(bd: Requetes) {
         // Un alias qui est aussi l'identifiant d'une autre console la masquerait chez le client.
         const permis = (n: string) => !ids.has(cle(n)) || cle(n) === cle(s.id);
         const alias = (s.alias as string[]).filter((n) => !n.includes(',') && permis(n));
+        const lanceurs = (s.lanceurs ?? {}) as Record<string, string[]>;
+        const nomLanceur = (k: string) => (lanceurs[k] ?? []).filter((n) => !n.includes(',') && permis(n)).join(',');
         return {
           id: s.id,
           noms: {
             ...(permis(s.nom) ? { nom_eu: s.nom.replaceAll(',', ' ') } : {}),
+            ...(nomLanceur('recalbox') ? { nom_recalbox: nomLanceur('recalbox') } : {}),
+            ...(nomLanceur('retropie') ? { nom_retropie: nomLanceur('retropie') } : {}),
+            ...(nomLanceur('launchbox') ? { nom_launchbox: nomLanceur('launchbox') } : {}),
+            ...(nomLanceur('hyperspin') ? { nom_hyperspin: nomLanceur('hyperspin') } : {}),
+            ...(nomLanceur('thegamesdb') ? { nom_thegamesdb: nomLanceur('thegamesdb') } : {}),
             noms_commun: [s.id, ...alias].join(','),
           },
           compagnie: s.fabricant,
+          fabricant_id: s.fabricant_id ? String(s.fabricant_id) : '',
           type: s.categorie,
           datedebut: s.annee === null ? '' : String(s.annee),
         };

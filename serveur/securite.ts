@@ -40,23 +40,25 @@ const signer = (secret: string, texte: string) => createHmac('sha256', secret).u
 export interface Session {
   id: string;
   csrf: string;
+  membre: number;
+  gen: number;
 }
 
-/** Le secret mêle l'empreinte du mot de passe : en changer ferme toutes les sessions. */
+/** Cookie signé : identifiant de session, membre, génération (mot de passe). */
 export class Sessions {
   private readonly secret: string;
 
-  constructor(secret: string, hache: string) {
+  constructor(secret: string, _hache = '') {
     if (secret.length < 32) throw new Error('SESSION_SECRET trop court.');
-    this.secret = signer(secret, 'session:' + hache);
+    this.secret = signer(secret, 'session:membres');
   }
 
-  ouvrir(maintenant = Date.now()): { cookie: string; session: Session } {
+  ouvrir(membre: number, gen: number, maintenant = Date.now()): { cookie: string; session: Session } {
     const id = randomBytes(18).toString('base64url');
-    const corps = `${id}.${Math.floor(maintenant / 1000) + DUREE}`;
+    const corps = `${id}.${membre}.${gen}.${Math.floor(maintenant / 1000) + DUREE}`;
     return {
       cookie: `${COOKIE}=${corps}.${signer(this.secret, corps)}; Path=/; Max-Age=${DUREE}; HttpOnly; Secure; SameSite=Strict`,
-      session: { id, csrf: signer(this.secret, 'csrf:' + id) },
+      session: { id, csrf: signer(this.secret, 'csrf:' + id), membre, gen },
     };
   }
 
@@ -66,10 +68,13 @@ export class Sessions {
       .map((c) => c.trim())
       .find((c) => c.startsWith(COOKIE + '='))
       ?.slice(COOKIE.length + 1);
-    const [id, fin, signature] = valeur?.split('.') ?? [];
-    if (!id || !fin || !signature || !egal(signature, signer(this.secret, `${id}.${fin}`))) return null;
+    const [id, membre, gen, fin, signature] = valeur?.split('.') ?? [];
+    if (!id || !membre || !gen || !fin || !signature || !egal(signature, signer(this.secret, `${id}.${membre}.${gen}.${fin}`)))
+      return null;
     if (Number(fin) * 1000 < maintenant) return null;
-    return { id, csrf: signer(this.secret, 'csrf:' + id) };
+    const n = Number(membre), g = Number(gen);
+    if (!Number.isInteger(n) || n < 1 || !Number.isInteger(g) || g < 1) return null;
+    return { id, csrf: signer(this.secret, 'csrf:' + id), membre: n, gen: g };
   }
 
   static fermer = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;

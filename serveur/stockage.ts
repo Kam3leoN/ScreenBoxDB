@@ -21,6 +21,8 @@ export interface Lecture {
 export interface Stockage {
   /** Adresse d'envoi : le stockage refuse tout autre contenu, taille ou type que ceux signés. */
   signer(o: { cle: string; mime: string; taille: number; sha1: string }): Promise<Envoi>;
+  /** Écriture serveur, réservée aux petits fichiers déjà contrôlés (avatar). */
+  ecrire(cle: string, corps: Uint8Array, mime: string): Promise<void>;
   taille(cle: string): Promise<number | null>;
   debut(cle: string, octets: number): Promise<Uint8Array>;
   lire(cle: string, plage?: string): Promise<Lecture>;
@@ -50,6 +52,9 @@ export function ouvrirS3(env: Record<string, string | undefined>): Stockage {
         },
       );
       return { url, methode: 'PUT', entetes: { 'Content-Type': mime, 'x-amz-checksum-sha1': somme } };
+    },
+    async ecrire(cle, corps, mime) {
+      await client.send(new PutObjectCommand({ Bucket, Key: cle, Body: corps, ContentType: mime }));
     },
     async taille(cle) {
       try {

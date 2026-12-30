@@ -30,6 +30,9 @@ export class Bucket implements Stockage {
     this.fichiers.set(o.cle, corps);
     return 200;
   }
+  async ecrire(cle: string, corps: Uint8Array) {
+    this.fichiers.set(cle, corps);
+  }
   async taille(cle: string) {
     return this.fichiers.get(cle)?.length ?? null;
   }

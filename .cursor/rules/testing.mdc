@@ -1,0 +1,13 @@
+---
+description: Tests et non-régression ScreenBox DB
+globs: tests/**,serveur/**,web/**,scripts/**,docs/TESTS.md
+alwaysApply: false
+---
+
+# Tests
+
+- Lire `docs/TESTS.md`. Commandes : `npm test`, `npm run typecheck`.
+- Banc : PGlite + bucket mémoire. Pas la base en ligne.
+- Préserver les tests existants. Ajouter un test ciblé quand le risque le justifie.
+- Statuts uniquement : `PASS` · `FAIL` · `NOT RUN` · `MANUAL REQUIRED`.
+- Un test non lancé = `NOT RUN`. Scrape réel et Vercel = `MANUAL REQUIRED` si non exécutés.

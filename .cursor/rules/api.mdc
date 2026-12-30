@@ -1,0 +1,13 @@
+---
+description: API publique et administration ScreenBox DB
+globs: serveur/**,api/**,web/api.ts
+alwaysApply: false
+---
+
+# API
+
+- Lecture publique : préfixe `/api2/`, forme `header` + `response`.
+- Administration : `/api/admin`, session ou jeton. Le jeton ne fait que `valider`.
+- Toute entrée : Zod dans `serveur/modeles.ts`. Erreurs : `SBDB-*`, rien de technique au client.
+- Nouvelle route : tests d’accès (401/403), de bornes, d’injection.
+- Contrat : `docs/API.md`. Le mettre à jour dans la même tâche.

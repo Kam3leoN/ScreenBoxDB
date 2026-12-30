@@ -1,0 +1,6 @@
+---
+description: Git ScreenBox DB
+alwaysApply: true
+---
+
+`git status` + diff avant commit. Pas d’écrasement, pas de `--force`. Commit / push / tag : accord humain. Pas de `.git` → le dire, ne pas init.

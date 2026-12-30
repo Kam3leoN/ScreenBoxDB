@@ -1,7 +1,9 @@
 // Liste des jeux et fiche d'un jeu.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { adresseMedia, api, nb, nomRegion, octets, pluriel, quand, REGIONS, TYPES, useApi } from './api';
-import { annoncer, Attente, Bouton, BoutonIcone, Champ, Choix, Coche, confirmer, Dialogue, Icone, Panne, signaler, Vide, Zone } from './composants';
+import { adresseMedia, api, compte, nb, nomRegion, octets, pluriel, quand, REGIONS, TYPES, useApi } from './api';
+import { Alphas, annoncer, Attente, Bouton, BoutonIcone, Champ, Choix, Coche, confirmerSuppression, Dialogue, Icone, Panne, signaler, Vide, Zone } from './composants';
+import { ImportRoms } from './import-roms';
+import { FiltresDump, GrilleSystemes, Prefitres } from './nav';
 import { ACCEPTES, enregistrer, envoyerMedia } from './fichiers';
 import { Entete, Recherche, Vignette } from './pages';
 import { aller, marquer } from './route';
@@ -19,6 +21,7 @@ const MANQUES: [string, string][] = [
 export function Jeux({ p }: { p: URLSearchParams }) {
   const [texte, saisir] = useState(p.get('recherche') ?? '');
   const [choix, choisir] = useState<ReadonlySet<number>>(new Set());
+  const [depot, ouvrirDepot] = useState(false);
   const changer = (c: Record<string, string>) => {
     const q = new URLSearchParams(p);
     if (!('page' in c)) q.delete('page');
@@ -35,18 +38,37 @@ export function Jeux({ p }: { p: URLSearchParams }) {
   const [tri, sens] = (p.get('tri') ?? '').split('.');
   const q = new URLSearchParams({
     recherche: p.get('recherche') ?? '', systeme: p.get('systeme') ?? '', manque: p.get('manque') ?? '', tri: tri ?? '', sens: sens ?? '', page: p.get('page') ?? '1',
+    developpeur: p.get('developpeur') ?? '', editeur: p.get('editeur') ?? '', alpha: p.get('alpha') ?? '',
+    dump: p.get('dump') ?? '', langue: p.get('langue') ?? '', genre: p.get('genre') ?? '',
   });
   const { donnees: d, erreur, charge, recharger } = useApi('jeux?' + q);
   const { donnees: s } = useApi('systemes');
   const systemes = useMemo<[string, string][]>(
-    () => [['', 'Tous les systèmes'], ...(s?.systemes ?? []).filter((x: any) => x.jeux || x.id === p.get('systeme')).map((x: any) => [x.id, `${x.nom} (${nb(x.jeux)})`] as [string, string])],
-    [s, p.get('systeme')],
+    () => [['', 'Tous les systèmes'], ...(s?.systemes ?? []).map((x: any) => [x.id, `${x.nom} (${nb(x.jeux)})`] as [string, string])],
+    [s],
+  );
+  const cats = useMemo(() => [...new Set((s?.systemes ?? []).map((x: any) => x.categorie).filter(Boolean))] as string[], [s]);
+  const fabs = useMemo(() => {
+    const m = new Map<string, { id: string; nom: string; logo?: number | null }>();
+    for (const x of s?.systemes ?? []) {
+      if (!x.fabricant) continue;
+      const id = String(x.fabricant_id ?? x.fabricant);
+      if (!m.has(id)) m.set(id, { id, nom: x.fabricant, logo: x.logo });
+    }
+    return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  }, [s]);
+  const aucunJeu = !(s?.systemes ?? []).some((x: any) => x.jeux);
+  const visibles = (s?.systemes ?? []).filter((x: any) =>
+    (!p.get('categorie') || x.categorie === p.get('categorie'))
+    && (!p.get('fabricant') || String(x.fabricant_id ?? x.fabricant) === p.get('fabricant'))
+    && (aucunJeu || x.jeux || x.id === p.get('systeme')),
   );
   const jeux: any[] = d?.jeux ?? [];
-  const filtre = !!(p.get('recherche') || p.get('systeme') || p.get('manque'));
+  const filtre = !!(p.get('recherche') || p.get('systeme') || p.get('manque') || p.get('developpeur') || p.get('editeur') || p.get('alpha') || p.get('dump') || p.get('langue') || p.get('genre'));
+  const admin = compte.role === 'admin';
   const supprimer = async () => {
     const ids = [...choix];
-    if (!(await confirmer({ titre: `Supprimer ${pluriel(ids.length, 'jeu', 'jeux')} ?`, danger: true, action: 'Supprimer', texte: 'Leurs médias partent aussi. Le journal permet de revenir en arrière.' }))) return;
+    if (!(await confirmerSuppression(pluriel(ids.length, 'ce jeu', 'ces jeux'), 'Leurs médias partent aussi. Le journal permet de revenir en arrière.'))) return;
     try {
       const r = await api('POST', 'jeux/supprimer', { ids });
       choisir(new Set());
@@ -61,35 +83,56 @@ export function Jeux({ p }: { p: URLSearchParams }) {
   return (
     <>
       <Entete titre="Jeux">
-        <a class="bouton plein" href="#/jeux/nouveau"><Icone nom="add" taille={20} />Nouveau jeu</a>
+        {admin && <Bouton icone="folder_zip" onClick={() => ouvrirDepot(true)}>Ajouter depuis des fichiers</Bouton>}
+        {admin && <Bouton genre="plein" icone="add" href="#/jeux/nouveau">Nouveau jeu</Bouton>}
       </Entete>
+      {p.get('genre') && (
+        <p class="doux">Genre : <a href="#/genres">{p.get('genre')}</a></p>
+      )}
+      {s && (
+        <>
+          <Prefitres
+            categories={cats} fabricants={fabs}
+            categorie={p.get('categorie') ?? ''} fabricant={p.get('fabricant') ?? ''}
+            changer={(c) => changer({ categorie: c.categorie ?? p.get('categorie') ?? '', fabricant: c.fabricant ?? p.get('fabricant') ?? '', systeme: '' })}
+          />
+          <GrilleSystemes systemes={visibles} valeur={p.get('systeme') ?? ''} changer={(systeme) => changer({ systeme })} tous="Tous les systèmes" />
+        </>
+      )}
+      <FiltresDump dump={p.get('dump') ?? ''} langue={p.get('langue') ?? ''} changer={(c) => changer({ dump: c.dump ?? p.get('dump') ?? '', langue: c.langue ?? p.get('langue') ?? '' })} />
       <div class="outils">
         <Recherche valeur={texte} changer={saisir} nom="Chercher un jeu" />
-        <Choix nom="Système" valeur={p.get('systeme') ?? ''} changer={(v) => changer({ systeme: v })} options={systemes} />
         <Choix nom="Afficher" valeur={p.get('manque') ?? ''} changer={(v) => changer({ manque: v })} options={MANQUES} />
         <Choix nom="Trier par" valeur={p.get('tri') ?? ''} changer={(v) => changer({ tri: v })} options={TRIS} />
       </div>
-      {erreur ? <Panne erreur={erreur} recharger={recharger} /> : !d ? <Attente lignes={8} /> : !jeux.length ? (
+      <Alphas valeur={p.get('alpha') ?? ''} changer={(alpha) => changer({ alpha })} lettres={d?.lettres} />
+      {erreur && <Panne erreur={erreur} recharger={recharger} />}
+      {!erreur && !d && <Attente lignes={8} />}
+      {!erreur && d && !jeux.length && (
         <Vide icone="sports_esports" titre={filtre ? 'Aucun jeu trouvé' : 'Aucun jeu pour l’instant'}>
           <p>{filtre ? 'Essayez un autre mot ou retirez un filtre.' : 'Ajoutez-en un, ou validez une fiche dans ScreenBox.'}</p>
           {filtre && <Bouton onClick={() => (saisir(''), choisir(new Set()), aller('jeux'))}>Retirer les filtres</Bouton>}
         </Vide>
-      ) : (
+      )}
+      {admin && depot && <ImportRoms systeme={p.get('systeme') ?? ''} systemes={systemes} fermer={() => ouvrirDepot(false)} fini={recharger} />}
+      {!erreur && d && jeux.length > 0 && (
         <>
+          {admin && (
           <div class={`barre-choix ${choix.size ? 'active' : ''}`}>
             <Coche nom="Tout sélectionner sur cette page" coche={choix.size === jeux.length} partiel={choix.size > 0 && choix.size < jeux.length}
               changer={(v) => choisir(new Set(v ? jeux.map((j) => j.id) : []))} />
             <span role="status">{choix.size ? pluriel(choix.size, 'sélectionné') : pluriel(d.total, 'jeu', 'jeux')}</span>
             {choix.size > 0 && <Bouton genre="danger" icone="delete" onClick={supprimer}>Supprimer</Bouton>}
           </div>
+          )}
           <ul class={`liste ${charge ? 'charge' : ''}`}>
             {jeux.map((j) => (
               <li key={j.id} class={choix.has(j.id) ? 'choisi' : ''}>
-                <Coche nom={`Sélectionner ${j.titre}`} coche={choix.has(j.id)} changer={(v) => {
+                {admin && <Coche nom={`Sélectionner ${j.titre}`} coche={choix.has(j.id)} changer={(v) => {
                   const n = new Set(choix);
                   v ? n.add(j.id) : n.delete(j.id);
                   choisir(n);
-                }} />
+                }} />}
                 <a href={'#/jeux/' + j.id}>
                   <Vignette id={j.boite} />
                   <span class="deux"><strong>{j.titre}</strong><small>{[j.systeme_nom, j.annee, j.genre].filter(Boolean).join(' · ')}</small></span>
@@ -107,6 +150,7 @@ export function Jeux({ p }: { p: URLSearchParams }) {
               <BoutonIcone icone="chevron_right" nom="Page suivante" disabled={d.page >= d.pages} onClick={() => (changer({ page: String(d.page + 1) }), scrollTo(0, 0))} />
             </nav>
           )}
+          <Alphas bas valeur={p.get('alpha') ?? ''} changer={(alpha) => changer({ alpha })} lettres={d.lettres} />
         </>
       )}
     </>
@@ -179,7 +223,7 @@ export function Fiche({ id }: { id: number | null }) {
     attendre(false);
   };
   const supprimer = async () => {
-    if (!(await confirmer({ titre: `Supprimer « ${donnees.fiche.titre} » ?`, danger: true, action: 'Supprimer', texte: 'Ses médias partent aussi. Le journal permet de revenir en arrière.' }))) return;
+    if (!(await confirmerSuppression(`« ${donnees.fiche.titre} »`, 'Ses médias partent aussi. Le journal permet de revenir en arrière.'))) return;
     try {
       const r = await api('DELETE', `jeux/${id}`);
       marquer(false);
@@ -193,9 +237,9 @@ export function Fiche({ id }: { id: number | null }) {
   return (
     <>
       <header class="entete fiche-tete">
-        <a class="bouton-icone" href="#/jeux" aria-label="Retour aux jeux" title="Retour aux jeux"><Icone nom="arrow_back" /></a>
+        <BoutonIcone icone="arrow_back" nom="Retour aux jeux" onClick={() => aller('jeux')} />
         <h1>{id ? donnees?.fiche.titre || 'Fiche' : 'Nouveau jeu'}</h1>
-        {id && <BoutonIcone icone="delete" nom="Supprimer ce jeu" danger onClick={supprimer} />}
+        {id && compte.role === 'admin' && <BoutonIcone icone="delete" nom="Supprimer ce jeu" danger onClick={supprimer} />}
       </header>
       <form class="fiche" onSubmit={sauver}>
         <div class="colonne">
@@ -241,8 +285,8 @@ export function Fiche({ id }: { id: number | null }) {
             <Champ nom="Note sur 20" {...champ('note')} inputMode="decimal" />
           </div>
           <div class="duo">
-            <Champ nom="Développeur" {...champ('developpeur')} />
-            <Champ nom="Éditeur" {...champ('editeur')} />
+            <Champ nom="Développeur" {...champ('developpeur')} aide="Le nom crée ou retrouve la fiche développeur." />
+            <Champ nom="Éditeur" {...champ('editeur')} aide="Le nom crée ou retrouve la fiche éditeur." />
             <Champ nom="Genre" {...champ('genre')} />
             <Champ nom="Source" {...champ('source')} />
           </div>
@@ -254,7 +298,7 @@ export function Fiche({ id }: { id: number | null }) {
           ))}
         </section>
         </div>
-        {(change || !id) && (
+        {compte.role === 'admin' && (change || !id) && (
           <div class="barre-sauver">
             <span>{id ? 'Changements non enregistrés' : 'Nouvelle fiche'}</span>
             {id && <Bouton genre="texte" onClick={() => poser(JSON.parse(base.current))}>Annuler</Bouton>}
@@ -318,7 +362,7 @@ function Medias({ jeu, medias, region, recharger }: { jeu: number; medias: any[]
           ))}
         </ul>
       )}
-      <div class="depot">
+      {compte.role === 'admin' && <div class="depot">
         <div class="duo">
           <Choix nom="Type d’image" valeur={type} changer={choisirType} options={Object.entries(TYPES).filter(([t]) => t !== 'manuel' && t !== 'video-normalized')} />
           <Choix nom="Région" valeur={reg} changer={choisirRegion} options={optionsRegions(reg)} />
@@ -334,7 +378,7 @@ function Medias({ jeu, medias, region, recharger }: { jeu: number; medias: any[]
           e.currentTarget.value = '';
           if (l.length) void envoyer(l);
         }} />
-      </div>
+      </div>}
       {vu && <Apercu m={vu} fermer={(c) => (voir(null), c && recharger())} />}
     </section>
   );
@@ -368,10 +412,10 @@ function Apercu({ m, fermer }: { m: any; fermer: (change: boolean) => void }) {
         <Choix nom="Région" valeur={region} changer={choisirRegion} options={optionsRegions(region)} />
       </div>
       <div class="actions">
-        <BoutonIcone icone="delete" nom="Supprimer ce média" danger disabled={occupe} onClick={async () => {
-          if (await confirmer({ titre: 'Supprimer ce média ?', danger: true, action: 'Supprimer', texte: 'Le journal permet de revenir en arrière.' }))
+        {compte.role === 'admin' && <BoutonIcone icone="delete" nom="Supprimer ce média" danger disabled={occupe} onClick={async () => {
+          if (await confirmerSuppression('ce média', 'Le journal permet de revenir en arrière.'))
             await faire(() => api('DELETE', `medias/${m.id}`), 'Média supprimé.');
-        }} />
+        }} />}
         <BoutonIcone icone="download" nom="Télécharger ce média" class="gauche" disabled={occupe} onClick={() =>
           faire(async () => {
             const r = await fetch(adresseMedia(m.id));

@@ -1,4 +1,4 @@
-// Copie fidèle, en TypeScript, du lecteur C++ de ScreenBox (scrape_bases.cpp : readScreenScraper, screenScraperSystem).
+// Copie fidèle, en TypeScript, du lecteur C++ de ScreenBox (scrape_bases.cpp).
 const mots = (j: any, k: string): string => {
   const v = j && typeof j === 'object' && !Array.isArray(j) ? j[k] : undefined;
   return typeof v === 'string' ? v : Number.isInteger(v) ? String(v) : '';
@@ -11,7 +11,7 @@ const langue = (liste: any, tag: string, voulus: string[]): string => {
   return liste.length ? mots(liste[0], 'text') : '';
 };
 
-export function lireScreenScraper(j: any, lang: string, region: string) {
+export function lireFicheApi2(j: any, lang: string, region: string) {
   const regions = [region === 'USA' ? 'us' : region === 'Japan' ? 'jp' : 'eu', 'wor', 'ss', 'eu', 'us', 'jp'];
   const langues = [lang.slice(0, 2), 'en'];
   const jeux = [...(j?.response?.jeu ? [j.response.jeu] : []), ...(j?.response?.jeux ?? [])];

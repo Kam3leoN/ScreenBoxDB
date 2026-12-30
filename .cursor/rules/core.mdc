@@ -1,0 +1,6 @@
+---
+description: Principes ScreenBox DB
+alwaysApply: true
+---
+
+Lire `AGENTS.md`. Pas de secret. SQL paramétré. Zod. Pas de ROM. Tests exécutés avant `PASS`. Humain avant migrate / scrape / deploy / suppression importante.

@@ -7,11 +7,15 @@ export const FORMATS: Record<string, string> = {
   jpg: 'image/jpeg',
   webp: 'image/webp',
   gif: 'image/gif',
+  svg: 'image/svg+xml',
+  ai: 'application/postscript',
   mp4: 'video/mp4',
   webm: 'video/webm',
   pdf: 'application/pdf',
 };
 const image = { formats: ['png', 'jpg', 'webp', 'gif'], max: 9 * Mo };
+const logoSys = { formats: ['png', 'jpg', 'webp', 'gif', 'svg', 'ai'], max: 9 * Mo };
+const photoSys = { formats: ['png', 'jpg', 'webp', 'gif'], max: 12 * Mo };
 export const TYPES: Record<string, { formats: string[]; max: number }> = {
   'box-2D': image,
   'box-3D': image,
@@ -27,6 +31,41 @@ export const TYPES: Record<string, { formats: string[]; max: number }> = {
   'video-normalized': { formats: ['mp4', 'webm'], max: 60 * Mo },
   fanart: image,
   bezel: image,
+};
+
+/** Types de médias d’un système. SVG / AI : admin et premium seulement. */
+export const TYPES_SYSTEME: Record<string, { formats: string[]; max: number; premium?: boolean }> = {
+  logo: logoSys,
+  'logo-mono': logoSys,
+  'logo-blanc': logoSys,
+  'logo-noir': logoSys,
+  wheel: photoSys,
+  'wheel-fond': photoSys,
+  'bezel-4-3': photoSys,
+  'bezel-16-9': photoSys,
+  'bezel-16-10': photoSys,
+  'bezel-32-9': photoSys,
+  'bezel-yoko': photoSys,
+  'bezel-tate': photoSys,
+  photo: photoSys,
+  controleur: photoSys,
+  support: photoSys,
+  'support-vierge': photoSys,
+  etiquette: photoSys,
+  icone: photoSys,
+  marquee: photoSys,
+  fanart: photoSys,
+  wallpaper: photoSys,
+  'box-face': photoSys,
+  'box-dos': photoSys,
+  'box-tranche-g': photoSys,
+  'box-tranche-d': photoSys,
+  'box-dessus': photoSys,
+  'box-dessous': photoSys,
+  'box-3D': photoSys,
+  video: { formats: ['mp4', 'webm'], max: 60 * Mo },
+  manuel: { formats: ['pdf'], max: 60 * Mo },
+  schema: photoSys,
 };
 
 /** Lettres et chiffres seulement, comme le fait ScreenBox pour reconnaître une console. */
@@ -104,6 +143,24 @@ export const Media = z
   });
 export type MediaEntrant = z.infer<typeof Media>;
 
+export const MediaSysteme = z
+  .object({
+    type: z.string().refine((t) => Object.hasOwn(TYPES_SYSTEME, t), 'type de média inconnu'),
+    region: z.unknown().optional(),
+    variante: texte(40).optional().default(''),
+    sha1,
+    format: z.string().trim().toLowerCase().transform((f) => (f.replace(/^\./, '') === 'jpeg' ? 'jpg' : f.replace(/^\./, ''))),
+    taille: z.number().int().positive(),
+  })
+  .superRefine((m, c) => {
+    const t = Object.hasOwn(TYPES_SYSTEME, m.type) ? TYPES_SYSTEME[m.type] : undefined;
+    if (!t) return;
+    if (!t.formats.includes(m.format))
+      c.addIssue({ code: 'custom', path: ['format'], message: `format accepté : ${t.formats.join(', ')}` });
+    if (m.taille > t.max)
+      c.addIssue({ code: 'custom', path: ['taille'], message: `${t.max / Mo} Mo au plus` });
+  });
+
 const Rom = z.object({
   nom: texte(400).pipe(z.string().min(1)),
   taille: entier(0, Number.MAX_SAFE_INTEGER).optional().default(null),
@@ -155,6 +212,14 @@ export const FinValidation = z.object({
   medias: z.array(sha1).max(40).optional(),
 });
 
+export const Societe = z.object({
+  nom: texte(200).pipe(z.string().min(1, 'nom obligatoire')),
+  pays: libre(80),
+  annee: annee.optional().default(null),
+  site: libre(300),
+  notes: libre(2000),
+});
+
 export const Systeme = z.object({
   id: idSysteme,
   nom: texte(200).pipe(z.string().min(1)),
@@ -163,12 +228,31 @@ export const Systeme = z.object({
   annee: annee.optional().default(null),
   ordre: entier(0, 1_000_000).optional().transform((v) => v ?? 1000),
   alias: z.array(texte(200)).max(100).optional().default([]).transform((a) => [...new Set(a.filter(Boolean))]),
+  lanceurs: z
+    .record(z.string().regex(/^[a-z]{3,20}$/), z.array(texte(200)).max(40))
+    .optional(),
 });
 
 export const Suppression = z.union([
   z.object({ ids: z.array(z.number().int().positive()).min(1).max(5000) }),
   z.object({ tout: z.literal(true), confirmation: z.literal('TOUT SUPPRIMER') }),
 ]);
+
+export const LotRoms = z.object({
+  systeme: idSysteme,
+  fichiers: z
+    .array(
+      z.object({
+        nom: texte(400).pipe(z.string().min(1)),
+        taille: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+        crc: somme(8),
+        md5: somme(32),
+        sha1: somme(40),
+      }),
+    )
+    .min(1)
+    .max(80),
+});
 
 export const Import = z.object({
   format: z.literal('screenbox-db/1').optional(),
@@ -180,8 +264,43 @@ export const Import = z.object({
     .default([]),
 });
 
+export const MotDePasse = z.object({
+  actuel: z.string().min(1).max(200),
+  nouveau: z.string().min(10).max(200),
+});
+export const Inscription = z.object({
+  identifiant: texte(80).pipe(z.string().min(2).regex(/^[A-Za-z0-9._-]+$/, 'identifiant : lettres, chiffres, point, tiret')),
+  nom: libre(80),
+  email: texte(120).pipe(z.string().email('e-mail invalide').max(120)),
+  motdepasse: z.string().min(10).max(200),
+});
+export const MembreMaj = z.object({
+  nom: libre(80).optional(),
+  role: z.enum(['admin', 'premium', 'membre']).optional(),
+  actif: z.boolean().optional(),
+});
+export const ProfilMaj = z.object({
+  nom: libre(80).optional(),
+  bio: libre(280).optional(),
+  email: texte(120).pipe(z.string().email('e-mail invalide').max(120)).optional(),
+  presence: z.enum(['online', 'idle', 'dnd', 'invisible']).optional(),
+});
+export const ListeJeu = z.object({
+  jeu: z.number().int().positive(),
+  genre: z.enum(['favori', 'souhait']),
+});
+export const ListeNoireAjout = z.object({
+  email: texte(120).optional(),
+  identifiant: texte(80).optional(),
+  motif: libre(200),
+  membre: z.number().int().positive().optional(),
+});
+export const AmiDemande = z.object({
+  identifiant: texte(80).pipe(z.string().min(2).regex(/^[A-Za-z0-9._-]+$/, 'identifiant : lettres, chiffres, point, tiret')),
+});
+
 /** Reconnaît un fichier à ses premiers octets, sans croire son nom. */
-export function reconnaitre(o: Uint8Array): string | null {
+export function reconnaitre(o: Uint8Array, nom = ''): string | null {
   const a = (d: number, s: string) => [...s].every((c, i) => o[d + i] === c.charCodeAt(0));
   if (o[0] === 0x89 && a(1, 'PNG\r\n\x1a\n')) return 'png';
   if (o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff) return 'jpg';
@@ -189,6 +308,9 @@ export function reconnaitre(o: Uint8Array): string | null {
   if (a(0, 'GIF87a') || a(0, 'GIF89a')) return 'gif';
   if (a(4, 'ftyp')) return /^(avif|avis|heic|mif1)$/.test(String.fromCharCode(...o.slice(8, 12))) ? null : 'mp4';
   if (o[0] === 0x1a && o[1] === 0x45 && o[2] === 0xdf && o[3] === 0xa3) return 'webm';
-  if (a(0, '%PDF-')) return 'pdf';
+  if (a(0, '%PDF-')) return /\.ai$/i.test(nom) ? 'ai' : 'pdf';
+  if (a(0, '%!PS')) return 'ai';
+  const tete = new TextDecoder('utf-8', { fatal: false }).decode(o.slice(0, 256)).replace(/^\uFEFF/, '').trim();
+  if (/^<\?xml[\s>]|^<svg[\s>]/i.test(tete)) return 'svg';
   return null;
 }

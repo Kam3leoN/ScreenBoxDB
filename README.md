@@ -1,6 +1,6 @@
 # ScreenBox DB
 
-La base de fiches de jeux en ligne de ScreenBox : lecture libre au format de ScreenScraper api2, écriture réservée à Kam3leoN.
+La base de fiches de jeux en ligne de ScreenBox : lecture libre au format api2, écriture réservée à Kam3leoN. ScreenBox ne s’y connecte pas tout seul : l’adresse ne sert qu’aux essais du développeur (`SCREENBOX_DB_URL`).
 
 - Adresse : https://screenbox-db.vercel.app (l'administration est à la racine)
 - Vite + Preact pour l'administration, une seule fonction Vercel (`api/index.ts`, Francfort) pour l'API
@@ -15,6 +15,11 @@ npm install
 npm run secrets      # crée .env.local : mot de passe, jeton, clé de session (jamais affichés)
 npm run migrer       # applique migrations/*.sql
 npm run systemes     # charge les consoles depuis les JSON de ScreenBox
+npm run societes     # importe le catalogue des compagnies et complète les fiches déjà en base
+                     # logos du catalogue : -- --logos-catalogue ; sans logos : -- --sans-logos
+                     # rythme lent + reprise : -- --sans-logos --prudent --catalogue
+npm run societes:roles  # relie les fiches déjà en base et télécharge leurs logos
+npm run lanceurs     # noms Recalbox / RetroPie / LaunchBox / Hyperspin / TheGamesDB
 npm test
 npm run demo         # administration locale avec des jeux inventés : http://localhost:5291
 ```
@@ -52,6 +57,13 @@ Sans compte, CORS ouvert.
 | `/api2/jeuRecherche.php` | `recherche`, `systeme` (facultatif) ; 30 jeux au plus |
 | `/api2/jeuInfos.php` | `gameid`, ou `systeme` + `romnom`, ou `crc` / `md5` / `sha1` ; `romtaille` facultatif |
 | `/api2/systemesListe.php` | |
+| `/api2/fabricantsListe.php` | fabricants et nombre de systèmes |
+| `/api2/developpeursListe.php` | développeurs et nombre de jeux |
+| `/api2/editeursListe.php` | éditeurs et nombre de jeux |
+| `/api2/fabricantInfos.php` | `id` ; fiche, systèmes et jeux |
+| `/api2/developpeurInfos.php` | `id` ; fiche, jeux et systèmes |
+| `/api2/editeurInfos.php` | `id` ; fiche, jeux et systèmes |
+| `/api2/mediaSociete.php` | `media` (logo de société) |
 | `/api2/mediaJeu.php` | `media` |
 | `/api2/ssinfraInfos.php` | état, consommation du mois, plafonds |
 | `/api2/export` | `format=json` ou `csv`, `curseur`, `limite` (500, 1000 au plus) |

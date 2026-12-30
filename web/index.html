@@ -6,13 +6,40 @@
     <title>ScreenBox DB</title>
     <meta name="description" content="Administration de la base de fiches de ScreenBox." />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#15110f" />
+    <meta name="theme-color" content="#14110f" />
     <meta name="color-scheme" content="dark" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icones/icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icones/icone-192.png" />
+    <style>
+      html, body { margin: 0; min-height: 100dvh; background: #14110f; color: #f4ebe6; }
+      #chargement {
+        min-height: 100dvh; display: grid; place-items: center; gap: 20px; text-align: center;
+        font: 650 1.15rem/1.4 'Google Sans Flex', sans-serif;
+      }
+      #chargement i {
+        display: block; width: 72px; height: 72px; margin: 0 auto 16px; background: #ffb59a;
+        animation: morph 1.8s cubic-bezier(0.18, 1.7, 0.32, 1) infinite;
+      }
+      @keyframes morph {
+        0% { border-radius: 50%; transform: rotate(0deg) scale(1); }
+        25% { border-radius: 28% 72% 46% 54%; transform: rotate(90deg) scale(1.12); }
+        50% { border-radius: 18px; transform: rotate(180deg) scale(0.9); }
+        75% { border-radius: 62% 38% 58% 42%; transform: rotate(270deg) scale(1.08); }
+        100% { border-radius: 50%; transform: rotate(360deg) scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #chargement i { animation: none; border-radius: 24px; }
+      }
+    </style>
   </head>
   <body>
+    <div id="chargement" role="status" aria-live="polite">
+      <div>
+        <i aria-hidden="true"></i>
+        ScreenBox DB
+      </div>
+    </div>
     <div id="app"></div>
     <noscript>ScreenBox DB a besoin de JavaScript.</noscript>
     <script type="module" src="./main.tsx"></script>
