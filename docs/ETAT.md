@@ -7,7 +7,7 @@ Mis à jour au fil des tâches. Ne pas inventer une mesure.
 - API publique api2 : jeux, systèmes, listes et fiches de fabricants / développeurs / éditeurs, médias de jeux et de sociétés, export, manifeste.
 - Administration : connexion, inscription membre, fiches, systèmes, compagnies (catalogue + rôles), ROMs (empreintes), journal, import / export, quotas. Seul un admin change le rôle ou l’accès d’un compte. Espace Compte : profil (avatar, statut), favoris, souhaits, amis ; sous-menu Membres et liste noire pour l’admin. Interface k3ui 3.0.1 : rail ou barre de navigation selon la largeur, top app bar, cartes, listes, puces, icônes Material Symbols locales.
 - Import local ZIP / dossier : CRC, MD5, SHA-1 calculés dans le navigateur, `POST /roms/lot`. La démo locale ne crée plus de jeux inventés.
-- Postgres Neon + bucket `medias`. Migrations `001` à `009_genres_colonnes.sql` appliquées en ligne.
+- Postgres Neon + bucket `medias`. Migrations `001` à `010_medias_societes.sql` appliquées en ligne.
 - Genres (rail « Genres ») : 157 genres, noms en 6 langues, relevé du 30/12/2026 dans `donnees/genres.json` ; migrations `008_genres.sql` et `009_genres_colonnes.sql`, API api2 (`genresListe`, `genreInfos`, `mediaGenre`), script `npm run genres` pour les médias.
 - Noms de lanceurs : 154 systèmes reliés (Recalbox, RetroPie, LaunchBox, Hyperspin, TheGamesDB).
 - Catalogue des compagnies importé : 43 309 fiches. 49 fabricants reliés, 45 logos de fabricants. 32 fiches sans correspondance exacte (dont les catégories Ports, Arcade, etc.).
@@ -18,8 +18,8 @@ Mis à jour au fil des tâches. Ne pas inventer une mesure.
 
 - Genres : renseigner `SOURCE_CATALOGUE` dans `.env.local` avant un nouvel import de médias.
 
-- Catalogue des compagnies : `scrap_compagnies.bat` à la racine de ScreenBoxWeb (rythme prudent, reprise).
-- Logos du catalogue entier : `npm run societes -- --logos-catalogue` (dizaines de milliers d’appels).
+- Catalogue des compagnies : `compagnies.bat` à la racine de ScreenBoxDB (`npm run compagnies -- --prudent`) : liste, fiches (pays, année, site, notes) et tous les médias. Reprise `.scrape-compagnies.json`. Scrape `--tout` lancé le 30/12/2026 (migration 010 déjà appliquée).
+- Logos du catalogue entier : inclus dans `--tout` ; sinon `npm run societes -- --logos-catalogue`.
 - Jeux en production : le catalogue se remplit quand ScreenBox valide des fiches. Les listes développeurs / éditeurs restent vides tant qu’aucun jeu n’est validé.
 
 ## Mesures

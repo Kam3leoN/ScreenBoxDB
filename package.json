@@ -18,6 +18,7 @@
     "systemes": "tsx scripts/systemes.ts",
     "societes": "tsx scripts/societes.ts",
     "societes:roles": "tsx scripts/societes.ts --roles",
+    "compagnies": "tsx scripts/societes.ts --tout",
     "genres": "tsx scripts/genres.ts",
     "lanceurs": "tsx scripts/noms-lanceurs.ts",
     "variables": "tsx scripts/variables-vercel.ts",

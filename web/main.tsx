@@ -13,7 +13,8 @@ import { Compte, MembresRedirect } from './compte';
 import { FicheGenre, Genres } from './genres';
 import { BoutonIconeK3, BoutonK3, ChampK3, Ms } from './k3';
 import { Fiche, Jeux } from './jeux';
-import { Donnees, FicheSociete, Journal, Roms, Societes, Systemes, Tableau } from './pages';
+import { FicheSociete, Societes } from './compagnies';
+import { Donnees, Journal, Roms, Systemes, Tableau } from './pages';
 import { FicheSysteme } from './systeme';
 import { useRoute } from './route';
 

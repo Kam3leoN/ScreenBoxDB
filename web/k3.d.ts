@@ -26,6 +26,7 @@ type Tags = {
   'k3-search': El;
   'k3-select': El;
   'k3-skeleton': El;
+  'k3-table': El;
   'k3-tabs': El;
   'k3-text-field': El;
   'k3-tooltip': El;

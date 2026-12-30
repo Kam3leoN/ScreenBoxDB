@@ -349,12 +349,60 @@ k3-list-item.choisi { --k3-list-item-container-color: var(--k3-sys-color-seconda
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--k3-sys-color-scrim, #000) 55%, transparent));
 }
-.genre-media .logo-genre, .genre-media .picto, .genre-media .ms { position: relative; z-index: 1; }
+.genre-media .logo-genre, .genre-media .picto, .genre-media .ms, .genre-media .logo-couleur { position: relative; z-index: 1; }
 .genre-media .logo-genre { inline-size: 38%; block-size: 58%; }
+.genre-media .logo-couleur { inline-size: 55%; block-size: 70%; object-fit: contain; }
 .avec-fond .genre-media .logo-genre { color: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.6)); }
 .genre-media.grand { aspect-ratio: 21 / 9; max-block-size: 22rem; inline-size: 100%; }
 .genre-media.grand .logo-genre { inline-size: 22%; block-size: 50%; }
+.genre-media.grand .logo-couleur { inline-size: 28%; block-size: 60%; }
 .genre-media .ms { font-size: var(--k3-sys-icon-size-extra-large); color: var(--k3-sys-color-on-surface-variant); }
+.badge-aide {
+  position: absolute;
+  inset-block-start: var(--k3-sys-spacing-space100);
+  inset-inline-end: var(--k3-sys-spacing-space100);
+  z-index: 2;
+  max-inline-size: calc(100% - 2 * var(--k3-sys-spacing-space100));
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--k3-sys-shape-corner-full);
+  background: var(--k3-sys-color-tertiary-container);
+  color: var(--k3-sys-color-on-tertiary-container);
+  font-size: var(--k3-sys-typescale-label-small-size, 0.6875rem);
+  font-weight: var(--k3-sys-typescale-label-small-weight, 500);
+  letter-spacing: var(--k3-sys-typescale-label-small-tracking, 0.05em);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge-aide--ligne {
+  position: static;
+  inset: auto;
+  max-inline-size: none;
+  z-index: auto;
+}
+
+/* Catalogue compagnies : tableau compact (200 par page) */
+.table-compagnies { display: block; }
+.table-compagnies tbody tr { cursor: pointer; }
+.table-compagnies .col-logo {
+  inline-size: 3.25rem;
+  width: 3.25rem;
+  padding-inline: var(--k3-sys-spacing-space100);
+}
+.table-compagnies .col-nom { white-space: normal; min-inline-size: 10rem; }
+.table-compagnies .col-logo .logo-genre,
+.table-compagnies .col-logo .logo-couleur,
+.table-compagnies .col-logo .ms {
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 1.5rem;
+  color: var(--k3-sys-color-on-surface-variant);
+}
+.table-compagnies .col-logo .logo-couleur { object-fit: contain; }
+@media (max-width: 599.98px) {
+  .table-compagnies .masquer-etroit { display: none; }
+}
 .genre-media .picto { inline-size: 3rem; block-size: 3rem; image-rendering: pixelated; }
 /* Logo monochrome noir sur transparent : sa forme sert de masque, la couleur vient du thème. */
 .logo-genre {
@@ -393,12 +441,19 @@ k3-list-item.choisi { --k3-list-item-container-color: var(--k3-sys-color-seconda
 .galerie-genre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k3-sys-spacing-space150); }
 .galerie-genre li { position: relative; padding: var(--k3-sys-spacing-space75); border-radius: var(--k3-sys-shape-corner-large); background: var(--k3-sys-color-surface-container-high); }
 .galerie-genre figure { display: grid; gap: var(--k3-sys-spacing-space75); }
+.apercu-ouvrir {
+  display: grid; inline-size: 100%; margin: 0; padding: 0; border: 0;
+  background: transparent; color: inherit; text-align: start; cursor: pointer; font: inherit;
+}
+.apercu-ouvrir:hover { background: var(--k3-sys-color-surface-container-highest); border-radius: var(--k3-sys-shape-corner-large); }
+.apercu-mono .logo-genre { inline-size: min(70%, 16rem); block-size: min(50dvh, 16rem); }
 .galerie-genre figcaption { display: grid; padding: 0 var(--k3-sys-spacing-space75) var(--k3-sys-spacing-space50); }
 .cadre-media { display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--k3-sys-shape-corner-medium); background: var(--k3-sys-color-surface); color: var(--k3-sys-color-on-surface); }
 .cadre-media img { inline-size: 100%; block-size: 100%; object-fit: contain; }
 .cadre-media.background img { object-fit: cover; }
 .cadre-media.pictoliste img { inline-size: 4rem; block-size: 4rem; image-rendering: pixelated; }
 .cadre-media .logo-genre { inline-size: 50%; block-size: 70%; }
+.cadre-media .logo-couleur { inline-size: 70%; block-size: 80%; object-fit: contain; }
 .telecharger {
   position: absolute; inset-block-start: var(--k3-sys-spacing-space150); inset-inline-end: var(--k3-sys-spacing-space150);
   display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem;

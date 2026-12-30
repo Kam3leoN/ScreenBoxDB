@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aliasCompagnie, choisirCompagnie, creerSource, lireCatalogueCompagnies, lireDernierePage, lireFicheCompagnie, lireListeCompagnies, lireListeSystemes, nomsLanceurs, sansSociete, urlAutorisee, urlLogoCompagnie } from '../serveur/catalogue-source.js';
+import { aliasCompagnie, choisirCompagnie, creerSource, lireCatalogueCompagnies, lireDernierePage, lireFicheCompagnie, lireListeCompagnies, lireListeSystemes, nomsLanceurs, sansSociete, urlAutorisee, urlFicheCompagnie, urlLogoCompagnie, urlsMediaCompagnie } from '../serveur/catalogue-source.js';
 
 const SOURCE = creerSource('https://www.catalogue.test');
 
@@ -34,6 +34,24 @@ const FICHE = `
 <img src="image.php?companyid=3&media=wheel">
 `;
 
+const FICHE_RICHE = `
+<meta property="og:title" content="Nintendo : données et des médias de la compagnie" />
+<div class="cssnavigationcolonne">Nintendo</div>
+<table>
+<tr class="csstabletr"><td class="csstabletd"><b>Pays :</b></td><td class="csstabletd">Japon</td></tr>
+<tr class="csstabletr"><td class="csstabletd"><b>Année de création :</b></td><td class="csstabletd">1889</td></tr>
+<tr class="csstabletr"><td class="csstabletd"><b>Site officiel :</b></td>
+<td class="csstabletd"><a href="https://www.nintendo.com/">https://www.nintendo.com/</a></td></tr>
+<tr class="csstabletr"><td class="csstabletd"><b>Description :</b></td>
+<td class="csstabletd">Éditeur japonais de consoles et de jeux.</td></tr>
+</table>
+<img src="image.php?companyid=286&amp;media=logo-monochrome">
+<img src="image.php?companyid=286&amp;media=wheel">
+<img src="medias/company/286/logo-monochrome-svg.svg">
+<img src="medias/company/286/wheel-svg.svg">
+<img src="medias/company/286/photo.jpg">
+`;
+
 describe('lecture du catalogue des compagnies', () => {
   it('lit identifiant, nom et compteurs', () => {
     const l = lireListeCompagnies(LISTE);
@@ -61,8 +79,23 @@ describe('lecture du catalogue des compagnies', () => {
     );
   });
   it('lit le nom et la présence des logos', () => {
-    expect(lireFicheCompagnie(FICHE, 3)).toEqual({ id: 3, nom: 'SEGA', logo: true, logo_mono: true });
+    expect(lireFicheCompagnie(FICHE, 3)).toEqual({
+      id: 3, nom: 'SEGA', pays: '', annee: null, site: '', notes: '',
+      logo: true, logo_mono: true, medias: { logo: true, 'logo-mono': true },
+    });
     expect(lireFicheCompagnie('<html></html>', 3)).toBeNull();
+  });
+  it('lit pays, année, site, notes et tous les médias de la fiche', () => {
+    const f = lireFicheCompagnie(FICHE_RICHE, 286);
+    expect(f).toMatchObject({
+      id: 286, nom: 'Nintendo', pays: 'Japon', annee: 1889,
+      site: 'https://www.nintendo.com/', notes: 'Éditeur japonais de consoles et de jeux.',
+      logo: true, logo_mono: true,
+      medias: { logo: true, 'logo-mono': true, 'logo-mono-svg': true, 'logo-svg': true, background: true },
+    });
+    expect(urlFicheCompagnie(SOURCE, 286)).toBe('https://www.catalogue.test/companieinfos.php?companyid=286');
+    expect(urlsMediaCompagnie(SOURCE, 286, 'logo-mono-svg')[0]).toContain('image.php?companyid=286&media=logo-monochrome-svg');
+    expect(urlsMediaCompagnie(SOURCE, 286, 'background')).toContain('https://catalogue.test/medias/company/286/photo.jpg');
   });
   it('refuse un hôte hors de la source configurée', () => {
     expect(urlAutorisee(SOURCE, new URL('https://www.catalogue.test/companies.php'))).toBe(true);
@@ -72,7 +105,11 @@ describe('lecture du catalogue des compagnies', () => {
     expect(urlAutorisee(SOURCE, new URL('http://www.catalogue.test/'))).toBe(false);
   });
   it('lit l’adresse du catalogue dans la configuration seulement', () => {
-    expect(SOURCE).toMatchObject({ origine: 'https://www.catalogue.test', medias: 'https://catalogue.test/medias/groups' });
+    expect(SOURCE).toMatchObject({
+      origine: 'https://www.catalogue.test',
+      medias: 'https://catalogue.test/medias/groups',
+      mediasCompagnies: 'https://catalogue.test/medias/company',
+    });
     expect([...SOURCE.hotes].sort()).toEqual(['api.catalogue.test', 'catalogue.test', 'www.catalogue.test']);
     expect(() => creerSource(undefined)).toThrow(/SOURCE_CATALOGUE/);
     expect(() => creerSource('')).toThrow(/SOURCE_CATALOGUE/);

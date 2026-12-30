@@ -50,6 +50,50 @@ describe('fiches sociétés', () => {
     expect((await b.appeler('/api2/mediaSociete.php?media=999999')).status).toBe(404);
     expect((await b.appeler('/api2/mediaSociete.php?media=1%20or%201=1')).status).toBe(400);
   });
+  it('sert le SVG d’une société aux seuls membres premium', async () => {
+    const n = (await b.admin('GET', 'fabricants')).corps.fabricants.find((x: any) => x.nom === 'Nintendo');
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="8"/></svg>');
+    const somme = sha1(svg);
+    await b.bd.q(
+      `insert into objets (sha1, cle, format, mime, taille, pret, orphelin) values ($1, $2, 'svg', 'image/svg+xml', $3, true, null)`,
+      [somme, `${somme.slice(0, 2)}/${somme}.svg`, svg.length],
+    );
+    b.bucket.fichiers.set(`${somme.slice(0, 2)}/${somme}.svg`, svg);
+    const [m] = await b.bd.q(
+      `insert into medias_societes (genre, societe_id, type, sha1) values ('fabricants', $1, 'logo-mono-svg', $2) returning id`,
+      [n.id, somme],
+    );
+    expect((await b.appeler(`/api2/mediaSociete.php?media=${m!.id}`)).status).toBe(403);
+    const admin = await b.appeler(`/api2/mediaSociete.php?media=${m!.id}`, { headers: { cookie: b.session().cookie } });
+    expect(admin.status).toBe(200);
+    expect(admin.headers.get('content-security-policy')).toMatch(/default-src 'none'/);
+    const liste = await b.admin('GET', 'fabricants');
+    const n2 = liste.corps.fabricants.find((x: any) => x.nom === 'Nintendo');
+    expect(n2.medias.some((x: any) => x.type === 'logo-mono-svg' && x.id === m!.id)).toBe(true);
+  });
+  it('accepte un fond d’écran de compagnie', async () => {
+    await b.bd.q(
+      `insert into compagnies (nom, pays, annee, site, notes, ss_id, ss_nom) values ('Studio Fond', 'Japon', 1990, 'https://studio.test/', 'Notes', 99, 'Studio Fond')`,
+    );
+    const [c] = await b.bd.q(`select id from compagnies where ss_id = 99`);
+    const image = png('fond-studio');
+    const somme = sha1(image);
+    await b.bd.q(
+      `insert into objets (sha1, cle, format, mime, taille, pret, orphelin) values ($1, $2, 'jpg', 'image/jpeg', $3, true, null)`,
+      [somme, `${somme.slice(0, 2)}/${somme}.jpg`, image.length],
+    );
+    b.bucket.fichiers.set(`${somme.slice(0, 2)}/${somme}.jpg`, image);
+    await b.bd.q(
+      `insert into medias_societes (genre, societe_id, type, sha1) values ('compagnies', $1, 'background', $2)`,
+      [c!.id, somme],
+    );
+    const fiche = await b.admin('GET', `compagnies/${c!.id}`);
+    expect(fiche.corps.fiche).toMatchObject({ pays: 'Japon', annee: 1990, site: 'https://studio.test/', notes: 'Notes' });
+    expect(fiche.corps.fiche.medias.some((m: any) => m.type === 'background')).toBe(true);
+    const liste = await b.admin('GET', 'compagnies?alpha=S');
+    const row = liste.corps.compagnies.find((x: any) => x.nom === 'Studio Fond');
+    expect(row.medias.some((m: any) => m.type === 'background')).toBe(true);
+  });
   it('refuse un identifiant hostile et une fiche inconnue', async () => {
     expect((await b.lire('/api2/fabricantInfos.php?id=1%20or%201=1')).statut).toBe(400);
     expect((await b.lire('/api2/developpeurInfos.php?id=999999')).statut).toBe(404);
@@ -73,6 +117,9 @@ describe('fiches sociétés', () => {
     );
     const toutes = await b.admin('GET', 'compagnies?alpha=N');
     expect(toutes.statut).toBe(200);
+    expect(toutes.corps.taille).toBe(200);
+    expect(toutes.corps.compagnies.length).toBeLessThanOrEqual(200);
+    expect(toutes.corps.pages).toBe(Math.max(1, Math.ceil(toutes.corps.total / 200)));
     expect(toutes.corps.compagnies.some((c: any) => c.nom === 'Nintendo' && c.ss_id === 286)).toBe(true);
     expect(toutes.corps.compagnies.some((c: any) => c.nom === '#Studio')).toBe(false);
     const diese = await b.admin('GET', 'compagnies?alpha=0');
@@ -87,6 +134,13 @@ describe('fiches sociétés', () => {
     expect((await b.admin('GET', 'roms?recherche=' + encodeURIComponent("' or 1=1"))).statut).toBe(200);
     expect((await b.appeler('/api/admin/compagnies')).status).toBe(401);
     expect((await b.appeler('/api/admin/roms')).status).toBe(401);
+  });
+  it('ne confond pas le drapeau logo avec un identifiant de média', async () => {
+    await b.bd.q(`insert into compagnies (nom, logo, logo_mono) values ('Fantôme Logo', true, true)`);
+    const liste = await b.admin('GET', 'compagnies?alpha=F');
+    const row = liste.corps.compagnies.find((x: any) => x.nom === 'Fantôme Logo');
+    expect(row).toMatchObject({ nom: 'Fantôme Logo', logo: true, logo_mono: true, logo_id: null });
+    expect(row.medias).toEqual([]);
   });
   it('refuse une recherche de compagnies trop hostile sans casser', async () => {
     const poison = `x'; drop table compagnies; --`;

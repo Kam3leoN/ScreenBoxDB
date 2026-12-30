@@ -3,4 +3,6 @@ description: Git ScreenBox DB
 alwaysApply: true
 ---
 
-`git status` + diff avant commit. Pas d’écrasement, pas de `--force`. Commit / push / tag : accord humain. Pas de `.git` → le dire, ne pas init.
+`git status` + diff avant commit. Pas d’écrasement, pas de `--force`. Pas de `.git` → le dire, ne pas init.
+
+Après une mise à jour demandée : commit, `git push origin` (branche courante), puis `npx vercel --prod --yes`. Tag : accord humain.

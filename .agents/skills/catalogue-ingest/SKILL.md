@@ -9,7 +9,7 @@ description: Enrich ScreenBox DB company records from allowed HTML pages. Use wh
 
 - Catalogue `compagnies` : toutes les fiches (`companies.php`, pagination `alpha` / `numpage`).
 - Rôles déjà présents (`fabricants`, `developpeurs`, `editeurs`) : les relier au catalogue.
-- Données : `ss_id`, nom externe, compteurs (édités, développés, hacks), logos raster.
+- Données : `ss_id`, nom externe, compteurs (édités, développés, hacks), pays, année, site, notes, logos raster et vectoriels, fonds.
 - Les systèmes, jeux et ROM affichés restent ceux de ScreenBox DB. Pas d’import du catalogue mondial des ROM.
 
 ## Réseau
@@ -28,7 +28,7 @@ description: Enrich ScreenBox DB company records from allowed HTML pages. Use wh
 
 ## Logos
 
-Télécharger `logo-monochrome` et `wheel` si présents. PNG/JPEG/WebP/GIF, 2 Mo au plus. SVG refusé. Recalculer le SHA-1. Stocker dans `objets` + `medias_societes`.
+Télécharger tous les médias référencés sur la fiche : logos couleur et monochrome (PNG et SVG), photo / fond. Recalculer le SHA-1. Stocker dans `objets` + `medias_societes`. SVG : `svgSur`, réservé aux membres premium à la lecture. Fond réduit (`background-mini`) généré comme pour les genres.
 
 ## Commande
 
@@ -37,6 +37,9 @@ npm run societes
 npm run societes:roles
 npm run societes -- --sans-logos
 npm run societes -- --logos-catalogue
+npm run compagnies
+npm run compagnies -- --prudent
+compagnies.bat
 ```
 
 Ne pas lancer contre la production sans accord humain.

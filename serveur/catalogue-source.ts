@@ -10,6 +10,8 @@ export interface Source {
   origine: string;
   /** Fichiers des genres. */
   medias: string;
+  /** Fichiers des compagnies. */
+  mediasCompagnies: string;
   /** Seuls hôtes joignables, redirections comprises. */
   hotes: ReadonlySet<string>;
 }
@@ -19,7 +21,12 @@ export function creerSource(adresse: string | undefined): Source {
   const u = new URL(adresse);
   if (u.protocol !== 'https:') throw new Error('SOURCE_CATALOGUE doit être une adresse https.');
   const nu = u.hostname.replace(/^www\./, '');
-  return { origine: u.origin, medias: `https://${nu}/medias/groups`, hotes: new Set([u.hostname, nu, `www.${nu}`, `api.${nu}`]) };
+  return {
+    origine: u.origin,
+    medias: `https://${nu}/medias/groups`,
+    mediasCompagnies: `https://${nu}/medias/company`,
+    hotes: new Set([u.hostname, nu, `www.${nu}`, `api.${nu}`]),
+  };
 }
 
 export const UA_CATALOGUE = 'ScreenBoxDB/1.0 (company catalog)';
@@ -53,11 +60,36 @@ export interface CompagnieCatalogue extends CompagnieListe {
 
 export const ALPHAS = ['0', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] as const;
 
+/** Types rangés en base pour une société (logos, fonds). */
+export type TypeMediaSociete = 'logo' | 'logo-mono' | 'logo-svg' | 'logo-mono-svg' | 'background' | 'background-mini';
+
+/** Noms de médias du catalogue → type ScreenBox. Les noms absents sont ignorés. */
+export const MEDIA_COMPAGNIE: Record<string, Exclude<TypeMediaSociete, 'background-mini'>> = {
+  wheel: 'logo',
+  'wheel-hd': 'logo',
+  logo: 'logo',
+  'logo-monochrome': 'logo-mono',
+  'logo-monochrome-vectoriel': 'logo-mono-svg',
+  'logo-monochrome-svg': 'logo-mono-svg',
+  'wheel-vectoriel': 'logo-svg',
+  'wheel-svg': 'logo-svg',
+  'logo-vectoriel': 'logo-svg',
+  'logo-svg': 'logo-svg',
+  photo: 'background',
+  screenshot: 'background',
+  background: 'background',
+};
+
 export interface CompagnieFiche {
   id: number;
   nom: string;
+  pays: string;
+  annee: number | null;
+  site: string;
+  notes: string;
   logo: boolean;
   logo_mono: boolean;
+  medias: Partial<Record<Exclude<TypeMediaSociete, 'background-mini'>, boolean>>;
 }
 
 const entier = (s: string) => (/^\d{1,7}$/.test(s) ? Number(s) : null);
@@ -105,16 +137,66 @@ export function lireDernierePage(html: string, page: 'companies' | 'romsinfos' |
   return max;
 }
 
+function texteCellule(html: string): string {
+  return decode(html.replace(/<br\s*\/?>/gi, '\n').replace(/&nbsp;/gi, ' ').replace(/<[^>]+>/g, ' '))
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function champFiche(html: string, etiquette: RegExp): string {
+  const fins = [
+    new RegExp(`(${etiquette.source})\\s*:\\s*</(?:b|strong|font|span)>\\s*</td>\\s*<td[^>]*>\\s*([\\s\\S]*?)</td>`, 'i'),
+    new RegExp(`(${etiquette.source})\\s*:\\s*</td>\\s*<td[^>]*>\\s*([\\s\\S]*?)</td>`, 'i'),
+  ];
+  for (const re of fins) {
+    const m = html.match(re);
+    if (m?.[2]) return texteCellule(m[2]);
+  }
+  return '';
+}
+
+function anneeFiche(html: string): number | null {
+  const brut = champFiche(html, /Ann(?:ée|ee)(?:\s+de\s+cr(?:é|e)ation)?|Date\s+de\s+cr(?:é|e)ation|Year/i);
+  const y = /(\d{4})/.exec(brut)?.[1];
+  const n = y ? Number(y) : NaN;
+  return n >= 1800 && n <= 2100 ? n : null;
+}
+
+function siteFiche(html: string): string {
+  const brut = champFiche(html, /Site(?:\s+officiel)?|Website|URL/i);
+  const href = /https?:\/\/[^\s"'<>]+/i.exec(brut)?.[0] ?? brut;
+  return href.replace(/\s+/g, '').slice(0, 300);
+}
+
+export function mediasFicheCompagnie(html: string, id: number): CompagnieFiche['medias'] {
+  const out: CompagnieFiche['medias'] = {};
+  const poser = (nom: string) => {
+    const t = MEDIA_COMPAGNIE[nom.toLowerCase()];
+    if (t) out[t] = true;
+  };
+  for (const m of html.matchAll(/media=([a-z0-9-]+)/gi)) poser(m[1]!);
+  for (const m of html.matchAll(new RegExp(`/company/${id}/([a-z0-9-]+)(?:\\.(?:png|jpe?g|webp|svg|gif))?`, 'gi'))) poser(m[1]!);
+  return out;
+}
+
 export function lireFicheCompagnie(html: string, id: number): CompagnieFiche | null {
   if (!new RegExp(`companyid=${id}\\b`).test(html) && !html.includes(`company/${id}/`)) return null;
   const titre = /<meta property="og:title" content="([^"]+?) :/.exec(html)?.[1] ?? /<div class="cssnavigationcolonne">([^<]+)</.exec(html)?.[1];
   const nom = decode(titre ?? '').trim();
   if (!nom) return null;
+  const medias = mediasFicheCompagnie(html, id);
   return {
     id,
     nom,
-    logo: html.includes(`media=wheel`) || html.includes(`/company/${id}/wheel`),
-    logo_mono: html.includes(`media=logo-monochrome`) || html.includes(`/company/${id}/logo-monochrome`),
+    pays: champFiche(html, /Pays|Country/i).slice(0, 80),
+    annee: anneeFiche(html),
+    site: siteFiche(html),
+    notes: champFiche(html, /Description|Notes|Pr(?:é|e)sentation|Commentaire/i).slice(0, 2000),
+    logo: !!medias.logo,
+    logo_mono: !!medias['logo-mono'],
+    medias,
   };
 }
 
@@ -184,6 +266,33 @@ export function nomsLanceurs(lanceurs: Partial<Record<string, string[]>> | null 
 /** `image.php` sans ces paramètres renvoie un corps vide. */
 export function urlLogoCompagnie(source: Source, id: number, media: 'wheel' | 'logo-monochrome'): string {
   return `${source.origine}/image.php?companyid=${id}&media=${media}&region=&num=&version=&maxwidth=565&maxheight=200`;
+}
+
+export const urlFicheCompagnie = (source: Source, id: number) => `${source.origine}/companieinfos.php?companyid=${id}`;
+
+const CATALOGUE_VERS_FICHIER: Record<Exclude<TypeMediaSociete, 'background-mini'>, string[]> = {
+  logo: ['wheel-hd', 'wheel', 'logo'],
+  'logo-mono': ['logo-monochrome'],
+  'logo-svg': ['wheel-svg', 'wheel-vectoriel', 'logo-svg', 'logo-vectoriel'],
+  'logo-mono-svg': ['logo-monochrome-svg', 'logo-monochrome-vectoriel'],
+  background: ['photo', 'background', 'screenshot'],
+};
+
+/** Adresses possibles d’un média de compagnie, image.php puis fichier direct. */
+export function urlsMediaCompagnie(source: Source, id: number, type: Exclude<TypeMediaSociete, 'background-mini'>): string[] {
+  const noms = CATALOGUE_VERS_FICHIER[type] ?? [];
+  const out: string[] = [];
+  for (const media of noms) {
+    const max = type === 'background' ? '1920&maxheight=1080' : '565&maxheight=200';
+    out.push(`${source.origine}/image.php?companyid=${id}&media=${media}&region=&num=&version=&maxwidth=${max}`);
+  }
+  for (const media of noms) {
+    const base = `${source.mediasCompagnies}/${id}/${media}`;
+    if (type === 'logo-svg' || type === 'logo-mono-svg') out.push(`${base}.svg`);
+    else if (type === 'background') out.push(`${base}.jpg`, `${base}.png`, `${base}.webp`);
+    else out.push(`${base}.png`);
+  }
+  return out;
 }
 
 export function urlAutorisee(source: Source, u: URL): boolean {

@@ -1,9 +1,9 @@
 // Accueil, systèmes, compagnies, ROMs, journal et données.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { adresseMedia, adresseMediaSociete, api, compte, nb, octets, pluriel, quand, useApi } from './api';
+import { adresseMedia, api, compte, nb, octets, pluriel, quand, useApi } from './api';
 import { Entete } from './chrome';
-import { Alphas, annoncer, Attente, Bouton, BoutonIcone, Champ, comptesLettres, confirmer, confirmerSuppression, Dialogue, GroupeConnecte, Jauge, lettreDe, Panne, signaler, Vide, Zone } from './composants';
+import { Alphas, annoncer, Attente, Bouton, BoutonIcone, comptesLettres, confirmer, confirmerSuppression, Jauge, lettreDe, Panne, signaler, Vide } from './composants';
 import { ImportRoms } from './import-roms';
 import { Ms, RechercheK3 } from './k3';
 import { CarteSysteme, FiltresDump, GrilleSystemes, Prefitres } from './nav';
@@ -202,200 +202,12 @@ export function Systemes() {
   );
 }
 
-// ---------------------------------------------------------------- compagnies
-
-const GENRES = [
-  ['toutes', 'Toutes', 'compagnies', 'compagnie', 'compagnies'],
-  ['fabricants', 'Fabricants', 'systemes', 'système', 'systèmes'],
-  ['developpeurs', 'Développeurs', 'jeux', 'jeu', 'jeux'],
-  ['editeurs', 'Éditeurs', 'jeux', 'jeu', 'jeux'],
-] as const;
-
 const changerListe = (base: string, p: URLSearchParams, c: Record<string, string>) => {
   const q = new URLSearchParams(p);
   if (!('page' in c)) q.delete('page');
   for (const [k, v] of Object.entries(c)) v ? q.set(k, v) : q.delete(k);
   location.replace('#/' + base + (q.size ? '?' + q : ''));
 };
-
-export function Societes({ p }: { p: URLSearchParams }) {
-  const genre = (GENRES.find((g) => g[0] === p.get('genre')) ?? GENRES[0])[0];
-  const meta = GENRES.find((g) => g[0] === genre)!;
-  const toutes = genre === 'toutes';
-  const [texte, saisir] = useState(p.get('recherche') ?? '');
-  useEffect(() => {
-    if (texte === (p.get('recherche') ?? '')) return;
-    const t = setTimeout(() => changerListe('compagnies', p, { recherche: texte }), 300);
-    return () => clearTimeout(t);
-  }, [texte, p]);
-  const q = new URLSearchParams({
-    recherche: p.get('recherche') ?? '', alpha: p.get('alpha') ?? '', page: p.get('page') ?? '1',
-  });
-  const { donnees, erreur, recharger } = useApi(toutes ? 'compagnies?' + q : genre);
-  const [ouvert, ouvrir] = useState<any>(null);
-  const net = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const liste = toutes
-    ? (donnees?.compagnies ?? [])
-    : (donnees?.[genre] ?? []).filter((s: any) => net([s.nom, s.pays, s.site].join(' ')).includes(net(texte.trim())));
-  const cible = toutes ? 'compagnies' : genre;
-  const total = toutes ? donnees?.total ?? 0 : liste.length;
-  return (
-    <>
-      <Entete titre="Compagnies" sousTitre={donnees ? pluriel(total, meta[1] === 'Toutes' ? 'compagnie' : meta[1].slice(0, -1).toLowerCase(), meta[1] === 'Toutes' ? 'compagnies' : meta[1].toLowerCase()) : undefined}>
-        {compte.role === 'admin' && <Bouton genre="plein" icone="add" onClick={() => ouvrir({ nouveau: true, nom: '', pays: '', annee: '', site: '', notes: '' })}>Nouveau</Bouton>}
-      </Entete>
-      <div class="outils">
-        <GroupeConnecte nom="Liste" valeur={genre === 'toutes' ? '' : genre} changer={(v) => { location.hash = '#/compagnies?genre=' + (v || 'toutes'); }} options={GENRES.map((g) => [g[0] === 'toutes' ? '' : g[0], g[1]])} />
-        <Recherche valeur={texte} changer={saisir} nom="Chercher une compagnie" />
-      </div>
-      {toutes && <Alphas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('compagnies', p, { alpha, genre: 'toutes' })} lettres={donnees?.lettres} />}
-      {erreur ? <Panne erreur={erreur} recharger={recharger} /> : !donnees ? <Attente /> : !liste.length ? (
-        <Vide icone="groups" titre="Aucune compagnie" />
-      ) : (
-        <>
-          <Resultats>{pluriel(total, meta[1] === 'Toutes' ? 'compagnie' : meta[1].slice(0, -1).toLowerCase(), meta[1] === 'Toutes' ? 'compagnies' : meta[1].toLowerCase())}</Resultats>
-          <ul class="grille-cartes k3-layout-grid" aria-label="Compagnies">
-            {liste.map((s: any) => (
-              <li key={s.id}>
-                <a class="lien-carte" href={`#/compagnies/${cible}/${s.id}`}>
-                  <k3-card variant="filled" class="carte-systeme">
-                    <span class="carte-logo" aria-hidden="true">{(s.logo_id || s.logo) ? <img src={adresseMediaSociete(s.logo_id ?? s.logo)} alt="" loading="lazy" decoding="async" /> : null}</span>
-                    <span slot="headline">{s.nom}</span>
-                    <span slot="subhead">{[s.ss_nom && s.ss_nom !== s.nom ? s.ss_nom : '', s.pays, s.annee].filter(Boolean).join(' · ') || '—'}</span>
-                    <span class={(s.nombre || s.jeux_edites || s.jeux_developpes) ? 'compteur plein' : 'compteur'}>
-                      {toutes
-                        ? [s.jeux_edites != null ? pluriel(s.jeux_edites, 'édité', 'édités') : '', s.jeux_developpes != null ? pluriel(s.jeux_developpes, 'développé', 'développés') : ''].filter(Boolean).join(' · ') || '—'
-                        : s.nombre ? pluriel(s.nombre, meta[3], meta[4]) : 'aucun lien'}
-                    </span>
-                  </k3-card>
-                </a>
-              </li>
-            ))}
-          </ul>
-          {toutes && <Pages page={donnees.page} pages={donnees.pages} changer={(n) => changerListe('compagnies', p, { page: String(n), genre: 'toutes' })} />}
-          {toutes && <Alphas bas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('compagnies', p, { alpha, genre: 'toutes' })} lettres={donnees.lettres} />}
-        </>
-      )}
-      {compte.role === 'admin' && ouvert && <EditerSociete genre={cible} s={ouvert} fermer={(change) => (ouvrir(null), change && recharger())} />}
-    </>
-  );
-}
-
-export function FicheSociete({ genre, sid }: { genre: string; sid: string }) {
-  const meta = GENRES.find((g) => g[0] === genre || g[2] === genre);
-  const id = /^\d{1,9}$/.test(sid) ? sid : '';
-  const { donnees, erreur, recharger } = useApi(meta && id ? `${meta[2] === 'compagnies' || genre === 'compagnies' || genre === 'toutes' ? 'compagnies' : genre}/${id}` : null);
-  const [ouvert, ouvrir] = useState(false);
-  const liste = genre === 'toutes' || genre === 'compagnies' ? 'compagnies' : genre;
-  const retour = `#/compagnies?genre=${liste === 'compagnies' ? 'toutes' : liste}`;
-  if (!meta || !id) return <Vide icone="groups" titre="Compagnie inconnue"><Bouton genre="plein" href="#/compagnies">Retour</Bouton></Vide>;
-  if (erreur) return <Panne erreur={erreur} recharger={recharger} />;
-  if (!donnees) return <><Entete titre="Compagnie" retour={retour} /><Attente /></>;
-  const f = donnees.fiche;
-  const logo = (f.medias ?? []).find((m: any) => m.type === 'logo') ?? (f.medias ?? [])[0];
-  const mono = (f.medias ?? []).find((m: any) => m.type === 'logo-mono');
-  const role = meta[1] === 'Toutes' ? 'Compagnie' : meta[1].slice(0, -1);
-  return (
-    <>
-      <Entete titre={f.nom} retour={retour} sousTitre={role}>
-        {compte.role === 'admin' && <Bouton genre="plein" icone="edit" onClick={() => ouvrir(true)}>Modifier</Bouton>}
-      </Entete>
-      <div class="k3-layout-grid">
-        <k3-card variant="filled" class="k3-col-full">
-          <div class="societe-tete">
-            {logo && <img class="societe-logo" src={adresseMediaSociete(logo.id)} alt="" />}
-            {mono && <img class="societe-logo mono" src={adresseMediaSociete(mono.id)} alt="" />}
-            <div class="pile">
-              {f.ss_nom && f.ss_nom !== f.nom && <p class="k3-title-medium">{f.ss_nom}</p>}
-              <p class="k3-body-medium">{[f.pays, f.annee].filter(Boolean).join(' · ') || 'Pays et année non renseignés.'}</p>
-              {f.site && /^https:\/\//i.test(f.site) && <p class="k3-body-medium"><a class="lien" href={f.site} rel="noreferrer noopener" target="_blank">{f.site}</a></p>}
-            </div>
-          </div>
-          <ul class="chiffres">
-            <li><strong>{f.jeux_edites ?? '—'}</strong> jeux édités</li>
-            <li><strong>{f.jeux_developpes ?? '—'}</strong> jeux développés</li>
-            <li><strong>{f.hacks ?? '—'}</strong> hacks</li>
-            <li><strong>{nb(donnees.systemes.length)}</strong> {donnees.systemes.length > 1 ? 'systèmes' : 'système'} ici</li>
-            <li><strong>{nb(donnees.jeux.length)}</strong> {donnees.jeux.length > 1 ? 'jeux' : 'jeu'} ici</li>
-          </ul>
-          {f.notes && <p class="notes k3-body-medium">{f.notes}</p>}
-        </k3-card>
-        <k3-card variant="filled" class="demi">
-          <h2 slot="headline">Systèmes</h2>
-          {donnees.systemes.length ? (
-            <k3-list variant="standard" label="Systèmes">
-              {donnees.systemes.map((s: any) => (
-                <k3-list-item key={s.id} href={'#/systemes/' + s.id}>
-                  <span slot="headline">{s.nom}</span>
-                  <span slot="supporting">{[s.categorie, s.annee, s.jeux ? pluriel(s.jeux, 'jeu', 'jeux') : ''].filter(Boolean).join(' · ')}</span>
-                </k3-list-item>
-              ))}
-            </k3-list>
-          ) : <p class="doux">Aucun système relié dans cette base.</p>}
-        </k3-card>
-        <k3-card variant="filled" class="demi">
-          <h2 slot="headline">Jeux</h2>
-          {donnees.jeux.length ? (
-            <k3-list variant="standard" label="Jeux">
-              {donnees.jeux.map((j: any) => (
-                <k3-list-item key={j.id} href={'#/jeux/' + j.id}>
-                  <span slot="headline">{j.titre}</span>
-                  <span slot="supporting">{[j.systeme_nom, j.annee].filter(Boolean).join(' · ')}</span>
-                </k3-list-item>
-              ))}
-            </k3-list>
-          ) : <p class="doux">Aucun jeu relié dans cette base.</p>}
-        </k3-card>
-      </div>
-      {compte.role === 'admin' && ouvert && <EditerSociete genre={liste} s={f} fermer={(change) => (ouvrir(false), change && recharger())} />}
-    </>
-  );
-}
-
-function EditerSociete({ genre, s, fermer }: { genre: string; s: any; fermer: (change: boolean) => void }) {
-  const [f, poser] = useState({ ...s, annee: String(s.annee ?? '') });
-  const [occupe, attendre] = useState(false);
-  const champ = (c: string) => ({ valeur: f[c] ?? '', changer: (v: string) => poser({ ...f, [c]: v }) });
-  return (
-    <Dialogue titre={s.nouveau ? 'Nouvelle fiche' : s.nom} fermer={() => fermer(false)}>
-      <form class="formulaire" onSubmit={async (e) => {
-        e.preventDefault();
-        attendre(true);
-        try {
-          const corps = { nom: f.nom, pays: f.pays, annee: f.annee, site: f.site, notes: f.notes };
-          await api(s.nouveau ? 'POST' : 'PUT', s.nouveau ? genre : `${genre}/${s.id}`, corps);
-          annoncer('Fiche enregistrée.');
-          fermer(true);
-        } catch (x) {
-          signaler(x);
-          attendre(false);
-        }
-      }}>
-        <Champ nom="Nom" {...champ('nom')} required />
-        <div class="duo">
-          <Champ nom="Pays" {...champ('pays')} />
-          <Champ nom="Année" {...champ('annee')} inputMode="numeric" />
-        </div>
-        <Champ nom="Site" {...champ('site')} />
-        <Zone nom="Notes" {...champ('notes')} />
-        <div class="actions">
-          {!s.nouveau && (
-            <Bouton genre="danger" icone="delete" class="gauche" onClick={async () => {
-              if (await confirmerSuppression(s.nom, 'Les jeux et systèmes gardent le nom, sans lien.'))
-                api('DELETE', `${genre}/${s.id}`).then(() => {
-                  annoncer('Fiche supprimée.');
-                  fermer(false);
-                  location.hash = '#/compagnies?genre=' + (genre === 'compagnies' ? 'toutes' : genre);
-                }, signaler);
-            }}>Supprimer</Bouton>
-          )}
-          <Bouton genre="texte" onClick={() => fermer(false)}>Annuler</Bouton>
-          <Bouton type="submit" genre="plein" occupe={occupe}>Enregistrer</Bouton>
-        </div>
-      </form>
-    </Dialogue>
-  );
-}
 
 // ---------------------------------------------------------------- ROMs
 

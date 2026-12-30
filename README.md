@@ -19,6 +19,8 @@ npm run societes     # importe le catalogue des compagnies et complète les fich
                      # logos du catalogue : -- --logos-catalogue ; sans logos : -- --sans-logos
                      # rythme lent + reprise : -- --sans-logos --prudent --catalogue
 npm run societes:roles  # relie les fiches déjà en base et télécharge leurs logos
+npm run compagnies      # liste + fiches + tous les médias + rôles (~0,4 s ; -- --prudent si 403)
+                     # raccourci : compagnies.bat
 npm run lanceurs     # noms Recalbox / RetroPie / LaunchBox / Hyperspin / TheGamesDB
 npm run genres       # médias des 157 genres : pictos, logos PNG et SVG, fonds d'écran
                      # sans médias : -- --sans-medias ; relire la liste en ligne : -- --source ; -- --prudent
@@ -26,7 +28,7 @@ npm test
 npm run demo         # administration locale avec des jeux inventés : http://localhost:5291
 ```
 
-Mot de passe (`ADMIN_PASSWORD`) et jeton (`ADMIN_API_TOKEN`) sont dans `.env.local`, ignoré par git. Les imports `societes`, `lanceurs` et `genres` lisent aussi `SOURCE_CATALOGUE` (adresse du catalogue externe), qui ne s'écrit que là.
+Mot de passe (`ADMIN_PASSWORD`) et jeton (`ADMIN_API_TOKEN`) sont dans `.env.local`, ignoré par git. Les imports `societes`, `compagnies`, `lanceurs` et `genres` lisent aussi `SOURCE_CATALOGUE` (adresse du catalogue externe), qui ne s'écrit que là.
 
 ### Mise en ligne
 

@@ -246,16 +246,26 @@ export function creerApp(d: Dependances) {
       [Number(id)],
     );
     if (!o) throw inconnu('Média inconnu.');
+    const vectoriel = o.format === 'svg';
+    if (vectoriel) {
+      const session = sessions.lire(r.headers.get('cookie'), maintenant());
+      const [m] = session
+        ? await bd.q('select role, actif, session_gen from membres where id = $1', [session.membre])
+        : [];
+      if (!m?.actif || m.session_gen !== session?.gen || (m.role !== 'admin' && m.role !== 'premium'))
+        throw new ErreurApi(403, 'Fichier réservé aux membres premium.', 'SBDB-ACCES');
+    }
     const etag = `"${o.sha1}"`;
     const entetes: Record<string, string> = {
       ...SURETE,
       ...CORS,
       'Content-Type': o.mime,
       'Content-Disposition': `inline; filename="${o.type}-${id}.${o.format}"`,
-      'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+      'Cache-Control': vectoriel ? 'private, no-store' : 'public, max-age=31536000, s-maxage=31536000, immutable',
       'Vercel-Cache-Tag': `media-societe-${id}`,
       ETag: etag,
     };
+    if (vectoriel) entetes['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:";
     if (r.headers.get('if-none-match') === etag) {
       garde.compter(0);
       return new Response(null, { status: 304, headers: entetes });
@@ -775,6 +785,11 @@ export function creerApp(d: Dependances) {
               x.jeux_edites, x.jeux_developpes, x.hacks, x.scrape,
               (select m.id from medias_societes m join objets o using (sha1)
                 where m.genre = $1 and m.societe_id = x.id and m.type = 'logo' and o.pret limit 1) as logo,
+              coalesce((
+                select jsonb_agg(jsonb_build_object('id', m.id, 'type', m.type, 'format', o.format, 'taille', o.taille) order by m.type)
+                  from medias_societes m join objets o using (sha1)
+                 where m.genre = $1 and m.societe_id = x.id and o.pret
+              ), '[]') as medias,
               (select count(*) from ${genre === 'fabricants' ? 'systemes' : 'jeux'} l
                 where l.${genre === 'fabricants' ? 'fabricant_id' : genre === 'developpeurs' ? 'developpeur_id' : 'editeur_id'} = x.id)::int as nombre
               from ${t} x order by x.nom_norm, x.id`, [genre]),
@@ -1046,7 +1061,7 @@ export function creerApp(d: Dependances) {
   async function listeCompagnies(p: URLSearchParams) {
     const texte = (p.get('recherche') ?? '').replace(/\u0000/g, '').trim().slice(0, 200);
     const page = pageDe(p);
-    const taille = 60;
+    const taille = 200;
     const params = [texte, alphaDe(p)];
     const ou = `where ($1 = '' or c.nom_norm like '%' || normaliser($1) || '%' or c.ss_nom ilike '%' || $1 || '%')
       and ($2 = '' or ($2 = '0' and c.nom !~ '^[[:alpha:]]') or ($2 <> '0' and lower(c.nom_norm) like lower($2) || '%'))`;
@@ -1055,14 +1070,19 @@ export function creerApp(d: Dependances) {
       bd.q(
         `select c.id, c.nom, c.pays, c.annee, c.site, c.ss_id, c.ss_nom, c.jeux_edites, c.jeux_developpes, c.hacks, c.logo, c.logo_mono,
                 (select m.id from medias_societes m join objets o using (sha1)
-                  where m.genre = 'compagnies' and m.societe_id = c.id and m.type = 'logo' and o.pret limit 1) as logo_id
+                  where m.genre = 'compagnies' and m.societe_id = c.id and m.type = 'logo' and o.pret limit 1) as logo_id,
+                coalesce((
+                  select jsonb_agg(jsonb_build_object('id', m.id, 'type', m.type, 'format', o.format, 'taille', o.taille) order by m.type)
+                    from medias_societes m join objets o using (sha1)
+                   where m.genre = 'compagnies' and m.societe_id = c.id and o.pret
+                ), '[]') as medias
            from compagnies c ${ou} order by c.nom_norm, c.id limit ${taille} offset ${(page - 1) * taille}`,
         params,
       ),
       bd.q(`select count(*)::int as n from compagnies c ${ou}`, params),
       comptesLettres('from compagnies c', ouLettres, [texte], 'c.nom_norm'),
     ]);
-    return json({ compagnies, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), lettres });
+    return json({ compagnies, total: n!.n, page, pages: Math.max(1, Math.ceil(n!.n / taille)), taille, lettres });
   }
 
   async function listeRoms(p: URLSearchParams) {

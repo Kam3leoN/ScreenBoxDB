@@ -16,9 +16,9 @@ Lire ce fichier. CDC / SCHEMA / API / SECURITE seulement si la tâche le demande
 
 Tests : `npm test` · `npm run typecheck`. Statuts : `PASS` · `FAIL` · `NOT RUN` · `MANUAL REQUIRED`.
 
-Git : pas d’écrasement, pas de `--force`, pas de commit/push/release sans accord. Pas de `.git` → le dire.
+Git : pas d’écrasement, pas de `--force`. Après une mise à jour demandée : commit, `git push origin`, `npx vercel --prod --yes`. Pas de `.git` → le dire.
 
-Humain obligatoire : suppression importante, migration en ligne, scrape massif, déploiement, ADR, Git destructif.
+Humain obligatoire : suppression importante, migration en ligne, scrape massif, ADR, Git destructif.
 
 Un agent principal. Skills à la demande. Pas les six agents pour une tâche simple.
 
