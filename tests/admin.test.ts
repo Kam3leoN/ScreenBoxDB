@@ -102,6 +102,18 @@ describe('fiches', () => {
     expect((await l('recherche=jeu%2007')).jeux[0].titre).toBe('Jeu 07');
     expect((await l('systeme=absent')).total).toBe(0);
   });
+  it('compte les ROM par système et garde le filtre si le nom change', async () => {
+    await creer();
+    const snes = (await b.admin('GET', 'systemes')).corps.systemes.find((s: any) => s.id === 'super-nes');
+    expect(snes).toMatchObject({ id: 'super-nes', jeux: 1, roms: 1 });
+    expect((await b.admin('GET', 'roms?systeme=super-nes')).corps).toMatchObject({ total: 1 });
+    expect((await b.admin('GET', 'roms?systeme=super-nes')).corps.roms[0].nom).toBe('Pepe Turbo (Europe).sfc');
+    expect((await b.admin('PUT', 'systemes/super-nes', { ...SNES, nom: 'Super Nintendo' })).statut).toBe(200);
+    const apres = (await b.admin('GET', 'systemes')).corps.systemes.find((s: any) => s.id === 'super-nes');
+    expect(apres).toMatchObject({ id: 'super-nes', nom: 'Super Nintendo', jeux: 1, roms: 1 });
+    expect((await b.admin('GET', 'roms?systeme=super-nes')).corps.total).toBe(1);
+    expect((await b.admin('GET', 'roms?systeme=Super Nintendo')).corps.total).toBe(0);
+  });
   it('liste le développeur et l’éditeur de chaque jeu', async () => {
     await creer({ titre: 'Associe', developpeur: 'Studio Inventé', editeur: 'Maison Test', joueurs: '1-2', note: 16, genre: 'Plateforme', roms: [] });
     const jeu = (await b.admin('GET', 'jeux?recherche=associe')).corps.jeux[0];

@@ -1,5 +1,5 @@
 // Filtres partagés : catégories, fabricants, dumps, langues, et grille de systèmes.
-import { adresseMediaSociete, adresseMediaSysteme, DUMPS, LANGUES_FILTRE, nb, pluriel } from './api';
+import { adresseMediaSociete, adresseMediaSysteme, DUMPS, LANGUES_FILTRE, pluriel } from './api';
 import { PucesK3 } from './k3';
 import { libelleSysteme } from './systemes-choix';
 
@@ -67,28 +67,40 @@ export function logoSysteme(s: { logo?: number | null; logo_systeme?: boolean })
   return s.logo_systeme ? adresseMediaSysteme(s.logo) : adresseMediaSociete(s.logo);
 }
 
-/** Carte d'un système : logo, nom, fabricant et année, nombre de jeux. */
-export function CarteSysteme({ s, choisi }: { s: any; choisi?: boolean }) {
+export type CompteSysteme = 'jeux' | 'roms';
+
+const nombreCompte = (s: { jeux?: number; roms?: number }, compte: CompteSysteme) =>
+  compte === 'roms' ? (s.roms ?? 0) : (s.jeux ?? 0);
+
+const libelleCompte = (n: number, compte: CompteSysteme) =>
+  compte === 'roms' ? pluriel(n, 'ROM', 'ROMs') : pluriel(n, 'jeu', 'jeux');
+
+/** Carte d'un système : logo, nom, fabricant et année, nombre de jeux ou de ROM. */
+export function CarteSysteme({ s, choisi, compte = 'jeux' }: { s: any; choisi?: boolean; compte?: CompteSysteme }) {
   const logo = logoSysteme(s);
+  const n = nombreCompte(s, compte);
   return (
     <k3-card variant="filled" class={`carte-systeme${choisi ? ' choisi' : ''}`}>
       <span class="carte-logo" aria-hidden="true">{logo ? <img src={logo} alt="" loading="lazy" decoding="async" /> : null}</span>
       <span slot="headline">{s.nom}</span>
       <span slot="subhead">{[s.fabricant, s.annee].filter(Boolean).join(' · ') || s.categorie}</span>
-      <span class={s.jeux ? 'compteur plein' : 'compteur'}>{s.jeux ? pluriel(s.jeux, 'jeu', 'jeux') : 'vide'}</span>
+      <span class={n ? 'compteur plein' : 'compteur'}>{n ? libelleCompte(n, compte) : 'vide'}</span>
     </k3-card>
   );
 }
 
-/** Systèmes à choisir comme filtre ; un second clic retire le filtre. */
+/** Systèmes à choisir comme filtre ; un second clic retire le filtre. Un système choisi masque la grille. */
 export function GrilleSystemes({
-  systemes, valeur, changer, tous,
+  systemes, valeur, changer, tous, compte = 'jeux',
 }: {
   systemes: any[];
   valeur: string;
   changer: (id: string) => void;
   tous?: string;
+  compte?: CompteSysteme;
 }) {
+  const montres = valeur ? systemes.filter((s) => s.id === valeur) : systemes;
+  const total = systemes.reduce((n, s) => n + nombreCompte(s, compte), 0);
   return (
     <ul class="grille-cartes filtre-systemes k3-layout-grid k3-scroll k3-scroll--x" aria-label="Filtrer par système">
       {tous != null && (
@@ -97,15 +109,15 @@ export function GrilleSystemes({
             <k3-card variant="filled" class={`carte-systeme${!valeur ? ' choisi' : ''}`}>
               <span slot="headline">{tous}</span>
               <span slot="subhead">{pluriel(systemes.length, 'système')}</span>
-              <span class="compteur plein">{nb(systemes.reduce((n, s) => n + (s.jeux ?? 0), 0))} jeux</span>
+              <span class="compteur plein">{libelleCompte(total, compte)}</span>
             </k3-card>
           </button>
         </li>
       )}
-      {systemes.map((s) => (
+      {montres.map((s) => (
         <li key={s.id}>
           <button type="button" class="lien-carte" aria-pressed={valeur === s.id} onClick={() => changer(valeur === s.id ? '' : s.id)}>
-            <CarteSysteme s={{ ...s, nom: libelleSysteme(s, systemes) }} choisi={valeur === s.id} />
+            <CarteSysteme s={{ ...s, nom: libelleSysteme(s, systemes) }} choisi={valeur === s.id} compte={compte} />
           </button>
         </li>
       ))}

@@ -237,14 +237,21 @@ export function Roms({ p }: { p: URLSearchParams }) {
     }
     return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   })();
+  const aucuneRom = !(s?.systemes ?? []).some((x: any) => x.roms);
   const visibles = trierSystemes((s?.systemes ?? []).filter((x: any) =>
     (!p.get('categorie') || x.categorie === p.get('categorie'))
-    && (!p.get('fabricant') || String(x.fabricant_id ?? x.fabricant) === p.get('fabricant')),
+    && (!p.get('fabricant') || String(x.fabricant_id ?? x.fabricant) === p.get('fabricant'))
+    && (aucuneRom || x.roms || x.id === p.get('systeme')),
   ));
   const roms: any[] = d?.roms ?? [];
+  const systemeFiltre = p.get('systeme') ?? '';
+  useEffect(() => {
+    if (!systemeFiltre || !d) return;
+    document.getElementById('liste-roms')?.scrollIntoView({ block: 'start' });
+  }, [systemeFiltre, d]);
   return (
     <>
-      <Entete titre="ROMs" sousTitre={d ? pluriel(d.total, 'fichier', 'fichiers') : undefined}>
+      <Entete titre="ROMs" sousTitre={d ? pluriel(d.total, 'ROM', 'ROMs') : undefined}>
         {compte.role === 'admin' && <Bouton genre="plein" icone="folder_zip" onClick={() => ouvrirDepot(true)}>Ajouter depuis des fichiers</Bouton>}
       </Entete>
       <div class="outils">
@@ -257,7 +264,7 @@ export function Roms({ p }: { p: URLSearchParams }) {
             categorie={p.get('categorie') ?? ''} fabricant={p.get('fabricant') ?? ''}
             changer={(c) => changerListe('roms', p, { categorie: c.categorie ?? p.get('categorie') ?? '', fabricant: c.fabricant ?? p.get('fabricant') ?? '', systeme: '' })}
           />
-          <GrilleSystemes systemes={visibles} valeur={p.get('systeme') ?? ''} changer={(systeme) => changerListe('roms', p, { systeme })} tous="Tous les systèmes" />
+          <GrilleSystemes systemes={visibles} valeur={p.get('systeme') ?? ''} changer={(systeme) => changerListe('roms', p, { systeme })} tous="Tous les systèmes" compte="roms" />
         </>
       )}
       <FiltresDump dump={p.get('dump') ?? ''} langue={p.get('langue') ?? ''} changer={(c) => changerListe('roms', p, { dump: c.dump ?? p.get('dump') ?? '', langue: c.langue ?? p.get('langue') ?? '' })} />
@@ -268,7 +275,8 @@ export function Roms({ p }: { p: URLSearchParams }) {
         </Vide>
       ) : (
         <>
-          <Resultats>{pluriel(d.total, 'fichier', 'fichiers')}</Resultats>
+          <div id="liste-roms">
+          <Resultats>{pluriel(d.total, 'ROM', 'ROMs')}</Resultats>
           <k3-list variant="segmented" label="Fichiers de jeu" class={charge ? 'charge' : ''}>
             {roms.map((r) => (
               <k3-list-item key={r.id} href={'#/jeux/' + r.jeu_id} lines="three">
@@ -283,6 +291,7 @@ export function Roms({ p }: { p: URLSearchParams }) {
           </k3-list>
           <Pages page={d.page} pages={d.pages} changer={(n) => changerListe('roms', p, { page: String(n) })} />
           <Alphas bas valeur={p.get('alpha') ?? ''} changer={(alpha) => changerListe('roms', p, { alpha })} lettres={d.lettres} />
+          </div>
         </>
       )}
       {compte.role === 'admin' && depot && <ImportRoms systeme={p.get('systeme') ?? ''} systemes={systemes} fermer={() => ouvrirDepot(false)} fini={recharger} />}

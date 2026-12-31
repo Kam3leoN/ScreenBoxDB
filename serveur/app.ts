@@ -816,6 +816,7 @@ export function creerApp(d: Dependances) {
         return json({
           systemes: await bd.q(`select s.id, s.nom, s.fabricant, s.fabricant_id, s.categorie, s.annee, s.ordre, s.alias, s.lanceurs, s.ss_id,
                                   (select count(*) from jeux j where j.systeme_id = s.id)::int as jeux,
+                                  (select count(*) from roms r where r.systeme_id = s.id)::int as roms,
                                   coalesce(
                                     (select m.id from medias_systemes m join objets o using (sha1)
                                       where m.systeme_id = s.id and m.type in ('logo', 'wheel') and o.pret
