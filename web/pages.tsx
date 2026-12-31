@@ -5,6 +5,7 @@ import { adresseMedia, api, compte, nb, octets, pluriel, quand, useApi } from '.
 import { Entete } from './chrome';
 import { Alphas, annoncer, Attente, Bouton, BoutonIcone, comptesLettres, confirmer, confirmerSuppression, Jauge, lettreDe, Panne, signaler, Vide } from './composants';
 import { ImportRoms } from './import-roms';
+import { libelleSysteme, trierSystemes } from './systemes-choix';
 import { Ms, RechercheK3 } from './k3';
 import { CarteSysteme, FiltresDump, GrilleSystemes, Prefitres } from './nav';
 import { EditerSysteme } from './systeme';
@@ -145,7 +146,7 @@ export function Systemes() {
   const [alpha, poserAlpha] = useState('');
   const [ouvert, ouvrir] = useState<any>(null);
   const net = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const tous = donnees?.systemes ?? [];
+  const tous = trierSystemes<{ id: string; nom: string; alias?: string[]; fabricant?: string; fabricant_id?: string; logo?: number | null; categorie?: string; jeux?: number; annee?: number | null; lanceurs?: Record<string, string[]> }>(donnees?.systemes ?? []);
   const cats = [...new Set(tous.map((s: any) => s.categorie).filter(Boolean))] as string[];
   const fabs = (() => {
     const m = new Map<string, { id: string; nom: string; logo?: number | null }>();
@@ -191,7 +192,7 @@ export function Systemes() {
           <ul class="grille-cartes k3-layout-grid" aria-label="Systèmes">
             {liste.map((s: any) => (
               <li key={s.id}>
-                <a class="lien-carte" href={'#/systemes/' + s.id}><CarteSysteme s={s} /></a>
+                <a class="lien-carte" href={'#/systemes/' + s.id}><CarteSysteme s={{ ...s, nom: libelleSysteme(s, liste) }} /></a>
               </li>
             ))}
           </ul>
@@ -225,7 +226,7 @@ export function Roms({ p }: { p: URLSearchParams }) {
   });
   const { donnees: d, erreur, charge, recharger } = useApi('roms?' + q);
   const { donnees: s } = useApi('systemes');
-  const systemes: [string, string][] = [['', 'Tous les systèmes'], ...(s?.systemes ?? []).map((x: any) => [x.id, x.nom] as [string, string])];
+  const systemes = trierSystemes<{ id: string; nom: string; alias?: string[] }>(s?.systemes ?? []);
   const cats = [...new Set((s?.systemes ?? []).map((x: any) => x.categorie).filter(Boolean))] as string[];
   const fabs = (() => {
     const m = new Map<string, { id: string; nom: string; logo?: number | null }>();
@@ -236,10 +237,10 @@ export function Roms({ p }: { p: URLSearchParams }) {
     }
     return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   })();
-  const visibles = (s?.systemes ?? []).filter((x: any) =>
+  const visibles = trierSystemes((s?.systemes ?? []).filter((x: any) =>
     (!p.get('categorie') || x.categorie === p.get('categorie'))
     && (!p.get('fabricant') || String(x.fabricant_id ?? x.fabricant) === p.get('fabricant')),
-  );
+  ));
   const roms: any[] = d?.roms ?? [];
   return (
     <>

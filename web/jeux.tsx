@@ -1,9 +1,10 @@
 // Liste des jeux et fiche d'un jeu.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { adresseMedia, api, compte, nb, nomRegion, octets, pluriel, quand, REGIONS, TYPES, useApi } from './api';
+import { adresseMedia, api, compte, nomRegion, octets, pluriel, quand, REGIONS, TYPES, useApi } from './api';
 import { Alphas, annoncer, Attente, Bouton, BoutonIcone, Champ, Choix, Coche, confirmerSuppression, Dialogue, Icone, Panne, signaler, Vide, Zone } from './composants';
 import { ActionsPage, Entete } from './chrome';
 import { ImportRoms } from './import-roms';
+import { libelleSysteme, trierSystemes } from './systemes-choix';
 import { FiltresDump, GrilleSystemes, Prefitres } from './nav';
 import { ACCEPTES, enregistrer, envoyerMedia } from './fichiers';
 import { Pages, Recherche, Resultats, Vignette } from './pages';
@@ -44,8 +45,8 @@ export function Jeux({ p }: { p: URLSearchParams }) {
   });
   const { donnees: d, erreur, charge, recharger } = useApi('jeux?' + q);
   const { donnees: s } = useApi('systemes');
-  const systemes = useMemo<[string, string][]>(
-    () => [['', 'Tous les systèmes'], ...(s?.systemes ?? []).map((x: any) => [x.id, `${x.nom} (${nb(x.jeux)})`] as [string, string])],
+  const systemes = useMemo(
+    () => trierSystemes<{ id: string; nom: string; alias?: string[] }>(s?.systemes ?? []),
     [s],
   );
   const cats = useMemo(() => [...new Set((s?.systemes ?? []).map((x: any) => x.categorie).filter(Boolean))] as string[], [s]);
@@ -59,11 +60,11 @@ export function Jeux({ p }: { p: URLSearchParams }) {
     return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   }, [s]);
   const aucunJeu = !(s?.systemes ?? []).some((x: any) => x.jeux);
-  const visibles = (s?.systemes ?? []).filter((x: any) =>
+  const visibles = trierSystemes((s?.systemes ?? []).filter((x: any) =>
     (!p.get('categorie') || x.categorie === p.get('categorie'))
     && (!p.get('fabricant') || String(x.fabricant_id ?? x.fabricant) === p.get('fabricant'))
     && (aucunJeu || x.jeux || x.id === p.get('systeme')),
-  );
+  ));
   const jeux: any[] = d?.jeux ?? [];
   const filtre = !!(p.get('recherche') || p.get('systeme') || p.get('manque') || p.get('developpeur') || p.get('editeur') || p.get('alpha') || p.get('dump') || p.get('langue') || p.get('genre'));
   const admin = compte.role === 'admin';
@@ -207,7 +208,8 @@ export function Fiche({ id }: { id: number | null }) {
     changer: (v: string) => poser({ ...f, [c]: f[c].map((x, n) => (n === i ? { ...x, [k]: v } : x)) }),
   });
   const oter = (c: 'roms' | 'sorties', i: number) => poser({ ...f, [c]: f[c].filter((_, n) => n !== i) });
-  const systemes: [string, string][] = [['', 'Choisir…'], ...(s?.systemes ?? []).map((x: any) => [x.id, x.nom] as [string, string])];
+  const tries = trierSystemes<{ id: string; nom: string; alias?: string[] }>(s?.systemes ?? []);
+  const systemes: [string, string][] = [['', 'Choisir…'], ...tries.map((x) => [x.id, libelleSysteme(x, tries)] as [string, string])];
 
   const sauver = async (e: Event) => {
     e.preventDefault();

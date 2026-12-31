@@ -1,6 +1,7 @@
 // Filtres partagés : catégories, fabricants, dumps, langues, et grille de systèmes.
 import { adresseMediaSociete, adresseMediaSysteme, DUMPS, LANGUES_FILTRE, nb, pluriel } from './api';
 import { PucesK3 } from './k3';
+import { libelleSysteme } from './systemes-choix';
 
 export const CATEGORIES: Record<string, string> = {
   console: 'Consoles',
@@ -104,7 +105,7 @@ export function GrilleSystemes({
       {systemes.map((s) => (
         <li key={s.id}>
           <button type="button" class="lien-carte" aria-pressed={valeur === s.id} onClick={() => changer(valeur === s.id ? '' : s.id)}>
-            <CarteSysteme s={s} choisi={valeur === s.id} />
+            <CarteSysteme s={{ ...s, nom: libelleSysteme(s, systemes) }} choisi={valeur === s.id} />
           </button>
         </li>
       ))}

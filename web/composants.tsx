@@ -101,8 +101,9 @@ export function Dialogue({ titre, fermer, children, large }: { titre: string; fe
     if (!d) return;
     let stop = false;
     let clos = false;
-    const close = () => {
-      if (stop || clos) return;
+    const close = (e: Event) => {
+      // k3-select / k3-menu émettent aussi k3-close-end : sans ce filtre, choisir un système fermait tout le dialogue.
+      if (e.target !== d || stop || clos) return;
       clos = true;
       fermerRef.current();
     };

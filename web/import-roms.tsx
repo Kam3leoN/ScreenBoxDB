@@ -3,27 +3,34 @@ import { useRef, useState } from 'preact/hooks';
 import { api } from './api';
 import { annoncer, Bouton, Choix, Dialogue, Icone, signaler } from './composants';
 import { empreinteFichier, empreinteOctets } from './empreintes';
+import { prendreFichiers } from './fichiers-champ';
+import { dossierDeChemin, libelleSysteme, systemeDepuisDossier, trierSystemes, type SystemeChoix } from './systemes-choix';
 import { estZip, lireZip } from './zip';
 
 const JUNK = /\.(txt|nfo|diz|url|html?|xml|jpe?g|png|gif|webp|pdf|md5|sfv|dat)$/i;
 const MAX = 2 * 1024 ** 3;
 
 type Pret = { nom: string; taille: number; crc: string; md5: string; sha1: string };
+type FichierDepot = File & { dossierDepot?: string };
 
 async function fichiersDeListe(list: FileList | File[]) {
   return [...list].filter((f) => f.size > 0 && !JUNK.test(f.name));
 }
 
-async function lireEntree(e: FileSystemEntry, out: File[]) {
+async function lireEntree(e: FileSystemEntry, out: File[], racine?: string) {
   if (e.isFile) {
     const f = await new Promise<File>((ok, ko) => (e as FileSystemFileEntry).file(ok, ko));
-    if (f.size && !JUNK.test(f.name)) out.push(f);
+    if (f.size && !JUNK.test(f.name)) {
+      if (racine) (f as FichierDepot).dossierDepot = racine;
+      out.push(f);
+    }
   } else if (e.isDirectory) {
     const lecteur = (e as FileSystemDirectoryEntry).createReader();
+    const nom = racine ?? e.name;
     for (;;) {
       const lot = await new Promise<FileSystemEntry[]>((ok, ko) => lecteur.readEntries(ok, ko));
       if (!lot.length) break;
-      for (const x of lot) await lireEntree(x, out);
+      for (const x of lot) await lireEntree(x, out, nom);
     }
   }
 }
@@ -39,6 +46,14 @@ export async function fichiersDuDepot(dt: DataTransfer) {
     return out;
   }
   return fichiersDeListe(dt.files);
+}
+
+function dossierDesFichiers(fichiers: File[]) {
+  for (const f of fichiers) {
+    const d = (f as FichierDepot).dossierDepot || dossierDeChemin(f.webkitRelativePath || '');
+    if (d && d !== f.name) return d;
+  }
+  return '';
 }
 
 async function empreintesDe(fichiers: File[], avance: (t: string) => void): Promise<Pret[]> {
@@ -67,7 +82,7 @@ export function ImportRoms({
   systeme, systemes, fermer, fini,
 }: {
   systeme: string;
-  systemes: [string, string][];
+  systemes: SystemeChoix[];
   fermer: () => void;
   fini: () => void;
 }) {
@@ -76,9 +91,12 @@ export function ImportRoms({
   const [sys, poserSys] = useState(systeme);
   const [etat, poserEtat] = useState('');
   const [occupe, attendre] = useState(false);
+  const tries = trierSystemes(systemes.filter((s) => s.id));
 
   const lancer = async (fichiers: File[]) => {
-    if (!sys) {
+    const choisi = sys || systemeDepuisDossier(dossierDesFichiers(fichiers), tries);
+    if (choisi && choisi !== sys) poserSys(choisi);
+    if (!choisi) {
       signaler(new Error('Choisissez d’abord un système.'));
       return;
     }
@@ -92,7 +110,7 @@ export function ImportRoms({
       let crees = 0, ignores = 0;
       for (let i = 0; i < prets.length; i += 40) {
         poserEtat(`Envoi ${Math.min(i + 40, prets.length)} / ${prets.length}`);
-        const r = await api('POST', 'roms/lot', { systeme: sys, fichiers: prets.slice(i, i + 40) });
+        const r = await api('POST', 'roms/lot', { systeme: choisi, fichiers: prets.slice(i, i + 40) });
         crees += r.crees;
         ignores += r.ignores;
       }
@@ -113,7 +131,7 @@ export function ImportRoms({
         nom="Système"
         valeur={sys}
         changer={poserSys}
-        options={[['', 'Choisir un système'], ...systemes.filter(([id]) => id)]}
+        options={[['', 'Choisir un système'], ...tries.map((s) => [s.id, libelleSysteme(s, tries)] as [string, string])]}
         disabled={occupe}
       />
       <div
@@ -133,14 +151,12 @@ export function ImportRoms({
         {etat && <p role="status">{etat}</p>}
       </div>
       <input ref={zip} type="file" multiple hidden onChange={(e) => {
-        const f = e.currentTarget.files;
-        e.currentTarget.value = '';
-        if (f) void lancer([...f]);
+        const f = prendreFichiers(e.currentTarget);
+        if (f.length) void lancer(f);
       }} />
       <input ref={(el) => { dossier.current = el; if (el) { el.setAttribute('webkitdirectory', ''); el.setAttribute('directory', ''); } }} type="file" multiple hidden onChange={(e) => {
-        const f = e.currentTarget.files;
-        e.currentTarget.value = '';
-        if (f) void lancer([...f]);
+        const f = prendreFichiers(e.currentTarget);
+        if (f.length) void lancer(f);
       }} />
     </Dialogue>
   );
