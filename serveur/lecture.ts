@@ -33,7 +33,7 @@ export interface FicheJeu {
   genre: string;
   note: number | null;
   source: string;
-  sorties: { region: string; titre: string; annee: number | null }[];
+  sorties: { region: string; titre: string; annee: number | null; date?: string }[];
   textes: Record<string, string>;
   roms: RomFiche[];
   medias: MediaFiche[];
@@ -43,12 +43,16 @@ export const enTete = { APIversion: '2.0', success: 'true', error: '' };
 export const adresseMedia = (adresse: string, id: number) => `${adresse}/api2/mediaJeu.php?media=${id}`;
 
 export function publier(f: FicheJeu, nomSysteme: string, adresse: string) {
-  const parRegion = new Map<string, { titre: string; annee: number | null }>([
-    [f.region, { titre: f.titre, annee: f.annee }],
+  const parRegion = new Map<string, { titre: string; annee: number | null; date: string }>([
+    [f.region, { titre: f.titre, annee: f.annee, date: '' }],
   ]);
   for (const s of f.sorties) {
     const deja = parRegion.get(s.region);
-    parRegion.set(s.region, { titre: s.titre || deja?.titre || '', annee: s.annee ?? deja?.annee ?? null });
+    parRegion.set(s.region, {
+      titre: s.titre || deja?.titre || '',
+      annee: s.annee ?? deja?.annee ?? null,
+      date: s.date || deja?.date || '',
+    });
   }
   const langues = Object.keys(f.textes).sort((a, b) => rang(a) - rang(b));
   return {
@@ -60,7 +64,7 @@ export function publier(f: FicheJeu, nomSysteme: string, adresse: string) {
     joueurs: { text: f.joueurs },
     note: { text: f.note === null ? '' : String(f.note) },
     synopsis: langues.map((langue) => ({ langue, text: f.textes[langue] })),
-    dates: [...parRegion].filter(([, s]) => s.annee).map(([region, s]) => ({ region, text: String(s.annee) })),
+    dates: [...parRegion].filter(([, s]) => s.date || s.annee).map(([region, s]) => ({ region, text: s.date || String(s.annee) })),
     genres: f.genre ? [{ noms: [{ langue: 'fr', text: f.genre }] }] : [],
     medias: f.medias.map((m) => ({
       type: m.type,

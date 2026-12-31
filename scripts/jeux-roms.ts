@@ -59,7 +59,7 @@ function progression(fait: number, total: number, debut: number, extra: string) 
 }
 
 type Reprise = {
-  etape: 'roms' | 'jeux' | 'fiches' | 'fin';
+  etape: 'roms' | 'jeux' | 'fiches' | 'reste' | 'fin';
   alpha?: string;
   page?: number;
   jeu?: number;
@@ -194,7 +194,12 @@ async function trouverJeu(systeme: string, roms: RomListe[], titre: string): Pro
   }
   if (titre) {
     const [hit] = await bd.q(
-      'select id from jeux where systeme_id = $1 and titre_norm = normaliser($2) order by id limit 1',
+      `select j.id from jeux j
+        where j.systeme_id = $1 and (
+          j.titre_norm = normaliser($2)
+          or exists (select 1 from sorties s where s.jeu_id = j.id and s.titre_norm = normaliser($2))
+        )
+        order by j.id limit 1`,
       [systeme, titre],
     );
     if (hit) return hit.id as number;
@@ -202,26 +207,81 @@ async function trouverJeu(systeme: string, roms: RomListe[], titre: string): Pro
   return null;
 }
 
+function memeEmpreinte(a: { sha1?: string | null; md5?: string | null; crc?: string | null }, b: RomListe) {
+  if (b.sha1 && a.sha1) return a.sha1 === b.sha1;
+  if (b.md5 && a.md5) return a.md5 === b.md5;
+  if (b.crc && a.crc) return a.crc === b.crc;
+  return false;
+}
+
 async function fusionnerRom(systeme: string, jeu: number, rom: RomListe) {
-  const [deja] = await bd.q('select id, jeu_id from roms where systeme_id = $1 and nom_norm = lower($2)', [systeme, rom.nom]);
-  if (deja && deja.jeu_id !== jeu) return false;
-  const classe = classerRom(rom.nom);
-  if (deja) {
+  let nom = rom.nom;
+  for (let essai = 0; essai < 2; essai++) {
+    const [deja] = await bd.q(
+      'select id, jeu_id, sha1, md5, crc from roms where systeme_id = $1 and nom_norm = lower($2)',
+      [systeme, nom],
+    );
+    const classe = classerRom(nom);
+    if (deja) {
+      if (deja.jeu_id !== jeu && !memeEmpreinte(deja, rom)) {
+        nom = `${rom.nom} [${rom.id}]`.slice(0, 400);
+        continue;
+      }
+      if (deja.jeu_id !== jeu) return false;
+      await bd.q(
+        `update roms set
+           taille = coalesce($2, taille), crc = coalesce($3, crc), md5 = coalesce($4, md5), sha1 = coalesce($5, sha1),
+           dump = $6, langues = $7
+         where id = $1`,
+        [deja.id, rom.taille, rom.crc, rom.md5, rom.sha1, classe.dump, classe.langues],
+      );
+      return true;
+    }
     await bd.q(
-      `update roms set
-         taille = coalesce($2, taille), crc = coalesce($3, crc), md5 = coalesce($4, md5), sha1 = coalesce($5, sha1),
-         dump = $6, langues = $7
-       where id = $1`,
-      [deja.id, rom.taille, rom.crc, rom.md5, rom.sha1, classe.dump, classe.langues],
+      `insert into roms (jeu_id, systeme_id, nom, taille, crc, md5, sha1, dump, langues)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [jeu, systeme, nom, rom.taille, rom.crc, rom.md5, rom.sha1, classe.dump, classe.langues],
     );
     return true;
   }
-  await bd.q(
-    `insert into roms (jeu_id, systeme_id, nom, taille, crc, md5, sha1, dump, langues)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [jeu, systeme, rom.nom, rom.taille, rom.crc, rom.md5, rom.sha1, classe.dump, classe.langues],
+  return false;
+}
+
+async function creerJeuRom(systeme: string, rom: RomListe) {
+  const brut = rom.jeu.replace(/^\[bios\]\s*/i, '').trim();
+  const titre = (!brut || /^#?nongame$/i.test(brut) ? rom.nom.replace(/\.[^.]+$/, '') : brut).slice(0, 300) || rom.nom;
+  const existant = await trouverJeu(systeme, [rom], titre);
+  if (existant) return existant;
+  const [cree] = await bd.q(
+    `insert into jeux (systeme_id, titre, region, source) values ($1, $2, 'wor', 'catalogue') returning id`,
+    [systeme, titre],
   );
-  return true;
+  return cree!.id as number;
+}
+
+let sortiesDate: boolean | null = null;
+async function ecrireSortie(jeu: number, s: { region: string; titre: string; annee: number | null; date: string }) {
+  if (sortiesDate === null) {
+    sortiesDate = (await bd.q(
+      `select 1 from information_schema.columns
+        where table_schema = 'public' and table_name = 'sorties' and column_name = 'date'`,
+    )).length > 0;
+  }
+  if (sortiesDate) {
+    await bd.q(
+      `insert into sorties (jeu_id, region, titre, annee, date) values ($1, $2, $3, $4, $5)
+       on conflict (jeu_id, region) do update set titre = excluded.titre,
+         annee = coalesce(excluded.annee, sorties.annee),
+         date = case when excluded.date <> '' then excluded.date else sorties.date end`,
+      [jeu, s.region, s.titre, s.annee, s.date],
+    );
+    return;
+  }
+  await bd.q(
+    `insert into sorties (jeu_id, region, titre, annee) values ($1, $2, $3, $4)
+     on conflict (jeu_id, region) do update set titre = excluded.titre, annee = coalesce(excluded.annee, sorties.annee)`,
+    [jeu, s.region, s.titre, s.annee],
+  );
 }
 
 async function appliquerFiche(systeme: string, jeu: number | null, fiche: FicheJeuCatalogue, roms: RomListe[]) {
@@ -261,13 +321,7 @@ async function appliquerFiche(systeme: string, jeu: number | null, fiche: FicheJ
       [lot, String(jeu), fiche.titre],
     );
   }
-  for (const s of fiche.sorties) {
-    await bd.q(
-      `insert into sorties (jeu_id, region, titre, annee) values ($1, $2, $3, $4)
-       on conflict (jeu_id, region) do update set titre = excluded.titre, annee = coalesce(excluded.annee, sorties.annee)`,
-      [jeu, s.region, s.titre, s.annee],
-    );
-  }
+  for (const s of fiche.sorties) await ecrireSortie(jeu, s);
   for (const [langue, texte] of Object.entries(fiche.textes)) {
     await bd.q(
       `insert into textes (jeu_id, langue, texte) values ($1, $2, $3)
@@ -286,8 +340,9 @@ async function pagesListe(
   kind: 'jeux' | 'roms',
   reprise: Reprise | null,
   saute: boolean,
+  reste = false,
 ): Promise<{ saute: boolean }> {
-  const etape = kind === 'roms' ? 'roms' : 'jeux';
+  const etape = reste ? 'reste' : kind === 'roms' ? 'roms' : 'jeux';
   let skip = saute;
   for (const alpha of ALPHAS_JEUX) {
     if (skip && reprise && alpha !== reprise.alpha) continue;
@@ -316,9 +371,11 @@ async function pagesListe(
             [systemeId, rom.nom, rom.sha1, rom.md5, rom.crc, rom.taille],
           );
           if (local) await fusionnerRom(systemeId, local.jeu_id as number, rom);
-          else if (!LOCAUX && rom.jeu) {
-            const jeu = await trouverJeu(systemeId, [rom], rom.jeu);
+          else {
+            const jeu = (rom.jeu ? await trouverJeu(systemeId, [rom], rom.jeu) : null)
+              ?? await trouverJeu(systemeId, [rom], rom.nom.replace(/\.[^.]+$/, ''));
             if (jeu) await fusionnerRom(systemeId, jeu, rom);
+            else if (reste && !LOCAUX) await fusionnerRom(systemeId, await creerJeuRom(systemeId, rom), rom);
           }
         }
       } else {
@@ -357,15 +414,16 @@ try {
       const deja = lireReprise();
       await pagesListe('jeux', deja?.etape === 'jeux' ? deja : null, deja?.etape === 'jeux');
       ecrireReprise({ etape: 'fiches' });
-    } else {
+    } else if (reprise.etape === 'fiches' || reprise.etape === 'reste') {
       const deja = lireReprise();
       await pagesListe('jeux', null, false);
-      if (deja?.etape === 'fiches') ecrireReprise(deja);
+      if (deja) ecrireReprise(deja);
     }
 
     const liste = [...jeuxVus.entries()].sort((a, b) => a[0] - b[0]);
+    const sauteFiches = lireReprise()?.etape === 'reste';
     const apres = lireReprise()?.etape === 'fiches' ? (lireReprise()?.jeu ?? 0) : 0;
-    const aFaire = liste.filter(([id]) => id > apres);
+    const aFaire = sauteFiches ? [] : liste.filter(([id]) => id > apres);
     console.log(`fiches : ${aFaire.length} jeux à parcourir${apres ? ` (après ${apres})` : ''} · ${attente} ms.`);
     const debut = Date.now();
     let vus = 0;
@@ -420,9 +478,18 @@ try {
       }
     }
     process.stdout.write('\n');
+    const repriseReste = lireReprise();
+    ecrireReprise(repriseReste?.etape === 'reste' ? repriseReste : { etape: 'reste' });
+    console.log('Rattachement des ROM encore absentes…');
+    await pagesListe('roms', repriseReste?.etape === 'reste' ? repriseReste : null, repriseReste?.etape === 'reste', true);
     ecrireReprise({ etape: 'fin' });
     bilan.jeux = jeuxVus.size;
-    console.log(JSON.stringify(bilan));
+    const [compte] = await bd.q(
+      `select (select count(*)::int from jeux where systeme_id = $1) as jeux,
+              (select count(*)::int from roms where systeme_id = $1) as roms`,
+      [systemeId],
+    );
+    console.log(JSON.stringify({ ...bilan, enBase: compte }));
   }
 } finally {
   await bd.fermer();

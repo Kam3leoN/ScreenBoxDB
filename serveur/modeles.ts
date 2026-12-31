@@ -191,7 +191,12 @@ export const Fiche = z.object({
   titre: texte(300).pipe(z.string().min(1, 'titre obligatoire')),
   ...champs,
   sorties: z
-    .array(z.object({ region, titre: libre(300), annee: annee.optional().default(null) }))
+    .array(z.object({
+      region,
+      titre: libre(300),
+      annee: annee.optional().default(null),
+      date: z.string().trim().max(20).regex(/^(\d{1,2}\/\d{1,2}\/\d{4}|\d{4})?$/, 'date attendue, par exemple 28/09/1998').optional().default(''),
+    }))
     .max(60)
     .optional()
     .default([]),

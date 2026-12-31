@@ -8,7 +8,7 @@ Source : `migrations/*.sql`. Une migration appliquée ne se modifie plus.
 | --- | --- |
 | `systemes` | Consoles ScreenBox (`id` texte) |
 | `jeux` | Fiches ; `developpeur_id`, `editeur_id` |
-| `sorties`, `textes`, `roms`, `medias` | Détail d’une fiche |
+| `sorties`, `textes`, `roms`, `medias` | Détail d’une fiche (`sorties.date` : JJ/MM/AAAA ou AAAA) |
 | `objets` | Fichier du bucket, nommé par SHA-1 |
 | `fabricants` | Compagnies des systèmes |
 | `developpeurs` | Compagnies de développement |
@@ -50,6 +50,6 @@ Les tables de rôles (`fabricants`, `developpeurs`, `editeurs`) et le catalogue 
 
 Un objet sans média de jeu, de société, de système, de genre ni avatar de membre passe en corbeille (`orphelin`). Purge après 30 jours, ou tout de suite si l’admin vide la corbeille.
 
-Migrations `001` à `009` appliquées en production (voir `ETAT.md`).
+Migrations `001` à `010` appliquées en production (voir `ETAT.md`). `011_sorties_date.sql` attend un accord humain avant `npm run migrer`.
 
 `003`, `004` et `008` n’ont changé que dans leurs commentaires depuis leur application : `npm run migrer` reconnaît leur ancienne empreinte, vérifie que leur SQL est identique et enregistre la nouvelle (`scripts/migrations-retouchees.ts`). Toute autre retouche reste refusée.

@@ -26,7 +26,7 @@ const CHAMPS = ['systeme', 'titre', 'region', 'annee', 'joueurs', 'developpeur',
 function differences(a: FicheJeu, b: FicheJeu): string[] {
   const simple = CHAMPS.filter((c) => (a[c] ?? '') !== (b[c] ?? '')) as string[];
   const stable = {
-    sorties: (f: FicheJeu) => f.sorties.map((s) => [s.region, s.titre, s.annee]).sort(),
+    sorties: (f: FicheJeu) => f.sorties.map((s) => [s.region, s.titre, s.annee, s.date ?? '']).sort(),
     textes: (f: FicheJeu) => Object.entries(f.textes).sort(),
     roms: (f: FicheJeu) => f.roms.map((r) => [r.nom, r.taille, r.crc, r.md5, r.sha1]).sort(),
     medias: (f: FicheJeu) => f.medias.map((m) => [m.id, m.type, m.region]).sort(),
@@ -139,6 +139,7 @@ export class Ecriture {
             region: v.region,
             titre: v.titre,
             annee: v.annee ?? avant?.sorties.find((s) => s.region === v.region)?.annee ?? null,
+            date: avant?.sorties.find((s) => s.region === v.region)?.date ?? '',
           },
         ],
         textes: { ...avant?.textes, ...v.textes },

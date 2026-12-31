@@ -25,6 +25,7 @@ export interface SortieJeu {
   region: string;
   titre: string;
   annee: number | null;
+  date: string;
 }
 
 export interface MediaJeu {
@@ -54,6 +55,8 @@ const LANGUE_DRAPEAU: Record<string, string> = {
 };
 
 const TYPES_JEU = new Map(Object.keys(TYPES).map((t) => [t.toLowerCase(), t]));
+/** Médias retenus pour une fiche jeu. */
+export const MEDIAS_VOULUS = new Set(['wheel', 'sstitle', 'ss', 'box-2D', 'video-normalized']);
 
 const texte = (html: string) =>
   decode(html.replace(/<br\s*\/?>/gi, '\n').replace(/&nbsp;/gi, ' ').replace(/<[^>]+>/g, ' '))
@@ -113,7 +116,7 @@ export function lireListeJeux(html: string): JeuListe[] {
 /** Liste `romsinfos.php` d’une plateforme : nom, jeu associé, taille, empreintes. */
 export function lireListeRoms(html: string): RomListe[] {
   const out: RomListe[] = [];
-  for (const bloc of html.split(/<tr class="csstabletr">/i).slice(1)) {
+  for (const bloc of html.split(/<tr class="csstabletr(?:notgame)?">/i).slice(1)) {
     const id = Number(/rominfos\.php\?romid=(\d{1,9})/.exec(bloc)?.[1]);
     const nom = decode(/<font class="csstablefontbig">([^<]+)<\/font>/.exec(bloc)?.[1] ?? '').trim();
     if (!id || !nom) continue;
@@ -168,7 +171,7 @@ function nomsRegion(html: string): SortieJeu[] {
     const cellules = [...tr.matchAll(/<td class="cssadmintabletdwhite"[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => texte(c[1] ?? ''));
     const titre = (cellules.find((c, i) => i > 0 && c && !/^(asie|japon|usa|europe|france|allemagne|espagne|italie|portugal|royaume-uni|monde|world|japan|germany|spain|italy|brazil|korea|china)$/i.test(c)) ?? '').slice(0, 300);
     if (!titre) continue;
-    out.push({ region: codeRegion(drapeau === 'sp' ? 'spain' : drapeau), titre, annee: null });
+    out.push({ region: codeRegion(drapeau === 'sp' ? 'spain' : drapeau), titre, annee: null, date: '' });
   }
   return out;
 }
@@ -240,13 +243,13 @@ export function lireFicheJeu(html: string, id: number): FicheJeuCatalogue | null
   const sorties: SortieJeu[] = [];
   const vus = new Set<string>();
   for (const n of noms) {
-    const annee = dates.find((d) => d.region === n.region)?.annee ?? null;
-    sorties.push({ ...n, annee });
+    const d = dates.find((x) => x.region === n.region);
+    sorties.push({ ...n, annee: d?.annee ?? null, date: d?.date ?? '' });
     vus.add(n.region);
   }
   for (const d of dates) {
     if (vus.has(d.region)) continue;
-    sorties.push({ region: d.region, titre: '', annee: d.annee });
+    sorties.push({ region: d.region, titre: '', annee: d.annee, date: d.date });
   }
   const titreFr = noms.find((n) => n.region === 'fr')?.titre;
   const annees = dates.map((d) => d.annee).filter((n): n is number => n != null);
@@ -271,7 +274,7 @@ export function lireMediasJeu(html: string): MediaJeu[] {
   const vus = new Set<string>();
   const poser = (type: string, region: string) => {
     const t = TYPES_JEU.get(type.toLowerCase());
-    if (!t) return;
+    if (!t || !MEDIAS_VOULUS.has(t)) return;
     const r = region ? codeRegion(region === 'sp' ? 'spain' : region) : 'wor';
     const cle = `${t} ${r}`;
     if (vus.has(cle)) return;
@@ -294,9 +297,7 @@ export function lireMediasJeu(html: string): MediaJeu[] {
 }
 
 export function romAcceptable(rom: RomListe): boolean {
-  if (!rom.nom || rom.nom.length > 400) return false;
-  if (rom.type === 'bios') return false;
-  return !!(rom.crc || rom.md5 || rom.sha1);
+  return !!rom.nom && rom.nom.length <= 400;
 }
 
 export function urlsMediaJeu(source: Source, plateforme: number, jeu: number, media: MediaJeu): string[] {

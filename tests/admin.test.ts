@@ -102,6 +102,23 @@ describe('fiches', () => {
     expect((await l('recherche=jeu%2007')).jeux[0].titre).toBe('Jeu 07');
     expect((await l('systeme=absent')).total).toBe(0);
   });
+  it('liste le développeur et l’éditeur de chaque jeu', async () => {
+    await creer({ titre: 'Associe', developpeur: 'Studio Inventé', editeur: 'Maison Test', joueurs: '1-2', note: 16, genre: 'Plateforme', roms: [] });
+    const jeu = (await b.admin('GET', 'jeux?recherche=associe')).corps.jeux[0];
+    expect(jeu).toMatchObject({ titre: 'Associe', developpeur: 'Studio Inventé', editeur: 'Maison Test', joueurs: '1-2', genre: 'Plateforme' });
+    expect(Number(jeu.note)).toBe(16);
+  });
+  it('enregistre la date complète d’une sortie', async () => {
+    const id = await creer({
+      titre: 'Datee',
+      roms: [],
+      sorties: [{ region: 'us', titre: 'Dated', annee: 1998, date: '28/09/1998' }],
+    });
+    expect((await lire(id)).sorties).toEqual(expect.arrayContaining([
+      expect.objectContaining({ region: 'us', annee: 1998, date: '28/09/1998' }),
+    ]));
+    expect((await b.admin('POST', 'jeux', fiche({ titre: 'Date fausse', roms: [], sorties: [{ region: 'us', titre: 'X', date: 'hier' }] }))).statut).toBe(400);
+  });
 });
 
 describe('journal', () => {

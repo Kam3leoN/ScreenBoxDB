@@ -22,7 +22,7 @@ npm run societes:roles  # relie les fiches déjà en base et télécharge leurs 
 npm run compagnies      # liste + fiches + tous les médias + rôles (~0,4 s ; -- --prudent si 403)
                      # raccourci : compagnies.bat
 npm run jeux-roms -- --plateforme 9
-                     # jeux, empreintes ROM et médias d’une plateforme ; le .bat demande l’id
+                     # catalogue complet d’une plateforme : jeux, empreintes ROM, wheel / sstitle / ss / box-2D / vidéo
                      # raccourci : gamesRoms.bat   (--locaux, --sans-medias, --prudent)
 npm run lanceurs     # noms Recalbox / RetroPie / LaunchBox / Hyperspin / TheGamesDB
 npm run genres       # médias des 157 genres : pictos, logos PNG et SVG, fonds d'écran

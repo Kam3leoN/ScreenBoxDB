@@ -146,7 +146,7 @@ export function Jeux({ p }: { p: URLSearchParams }) {
                   </span>
                 ) : <Vignette id={j.boite} slot="leading" />}
                 <span slot="headline">{j.titre}</span>
-                <span slot="supporting">{[j.systeme_nom, j.annee, j.genre, j.developpeur].filter(Boolean).join(' · ')}</span>
+                <span slot="supporting">{[j.systeme_nom, j.annee, j.genre, j.joueurs, j.note != null ? `${String(j.note).replace('.', ',')}/20` : '', j.developpeur, j.editeur].filter(Boolean).join(' · ')}</span>
                 <span slot="trailing" class="meta-ligne">
                   <span>{pluriel(j.medias, 'média')}</span>
                   <span>{quand(j.maj)}</span>
@@ -164,9 +164,15 @@ export function Jeux({ p }: { p: URLSearchParams }) {
 
 // ---------------------------------------------------------------- fiche
 
+const LANGUES: Record<string, string> = {
+  fr: 'Texte en français', en: 'Texte en anglais', de: 'Texte en allemand', es: 'Texte en espagnol',
+  it: 'Texte en italien', pt: 'Texte en portugais', ja: 'Texte en japonais', nl: 'Texte en néerlandais',
+  ru: 'Texte en russe', zh: 'Texte en chinois', ko: 'Texte en coréen', sv: 'Texte en suédois', pl: 'Texte en polonais',
+};
+const TEXTES_VIDES = Object.fromEntries(Object.keys(LANGUES).map((l) => [l, ''])) as Record<string, string>;
 const VIDE = {
   systeme: '', titre: '', region: 'wor', annee: '', joueurs: '', developpeur: '', editeur: '', genre: '', note: '', source: '',
-  textes: { fr: '', en: '' } as Record<string, string>, roms: [] as any[], sorties: [] as any[],
+  textes: { ...TEXTES_VIDES }, roms: [] as any[], sorties: [] as any[],
 };
 type Forme = typeof VIDE;
 const versForme = (f: any): Forme => ({
@@ -174,11 +180,10 @@ const versForme = (f: any): Forme => ({
   ...Object.fromEntries(Object.keys(VIDE).map((k) => [k, f[k] ?? ''])),
   annee: String(f.annee ?? ''),
   note: f.note === null ? '' : String(f.note).replace('.', ','),
-  textes: { fr: '', en: '', ...f.textes },
+  textes: { ...TEXTES_VIDES, ...f.textes },
   roms: f.roms.map((r: any) => ({ nom: r.nom, taille: String(r.taille ?? ''), crc: r.crc ?? '', md5: r.md5 ?? '', sha1: r.sha1 ?? '' })),
-  sorties: f.sorties.map((s: any) => ({ ...s, annee: String(s.annee ?? '') })),
+  sorties: f.sorties.map((s: any) => ({ ...s, annee: String(s.annee ?? ''), date: String(s.date || s.annee || '') })),
 });
-const LANGUES: Record<string, string> = { fr: 'Texte en français', en: 'Texte en anglais' };
 const nomSysteme = (s: any, id: string) => (s?.systemes ?? []).find((x: any) => x.id === id)?.nom ?? id;
 
 export function Fiche({ id }: { id: number | null }) {
@@ -216,7 +221,15 @@ export function Fiche({ id }: { id: number | null }) {
     if (!f.systeme) return signaler(new Error('Choisissez un système.'));
     attendre(true);
     try {
-      const corps = { ...f, roms: f.roms.filter((r) => r.nom.trim()) };
+      const corps = {
+        ...f,
+        roms: f.roms.filter((r) => r.nom.trim()),
+        sorties: f.sorties.map((s) => {
+          const date = String(s.date ?? '').trim();
+          const annee = /(\d{4})/.exec(date)?.[1] ?? s.annee;
+          return { ...s, date, annee };
+        }),
+      };
       const r = await api(id ? 'PUT' : 'POST', id ? `jeux/${id}` : 'jeux', corps);
       marquer(false);
       annoncer('Fiche enregistrée.');
@@ -273,12 +286,12 @@ export function Fiche({ id }: { id: number | null }) {
             <div class="ligne-sortie" key={i}>
               <Choix nom="Région" {...ligne('sorties', i, 'region')} options={optionsRegions(x.region)} />
               <Champ nom="Titre dans cette région" {...ligne('sorties', i, 'titre')} class="nom" />
-              <Champ nom="Année" {...ligne('sorties', i, 'annee')} inputMode="numeric" maxLength={4} />
+              <Champ nom="Date" {...ligne('sorties', i, 'date')} placeholder="28/09/1998" maxLength={10} />
               <BoutonIcone icone="close" nom="Retirer cette région" onClick={() => oter('sorties', i)} />
             </div>
           ))}
           </div>
-          <div slot="actions"><Bouton icone="add" onClick={() => poser({ ...f, sorties: [...f.sorties, { region: 'us', titre: '', annee: '' }] })}>Ajouter une région</Bouton></div>
+          <div slot="actions"><Bouton icone="add" onClick={() => poser({ ...f, sorties: [...f.sorties, { region: 'us', titre: '', annee: '', date: '' }] })}>Ajouter une région</Bouton></div>
         </k3-card>
         </div>
         <div class="colonne">
@@ -306,8 +319,8 @@ export function Fiche({ id }: { id: number | null }) {
         <k3-card variant="filled">
           <h2 slot="headline">Textes</h2>
           <div class="formulaire">
-          {Object.keys(f.textes).map((l) => (
-            <Zone key={l} nom={LANGUES[l] ?? `Texte (${l})`} valeur={f.textes[l]!} changer={(v) => poser({ ...f, textes: { ...f.textes, [l]: v } })} />
+          {[...new Set([...Object.keys(LANGUES), ...Object.keys(f.textes)])].map((l) => (
+            <Zone key={l} nom={LANGUES[l] ?? `Texte (${l})`} valeur={f.textes[l] ?? ''} changer={(v) => poser({ ...f, textes: { ...f.textes, [l]: v } })} />
           ))}
           </div>
         </k3-card>

@@ -10,7 +10,7 @@ description: Enrich ScreenBox DB company records from allowed HTML pages. Use wh
 - Catalogue `compagnies` : toutes les fiches (`companies.php`, pagination `alpha` / `numpage`).
 - Rôles déjà présents (`fabricants`, `developpeurs`, `editeurs`) : les relier au catalogue.
 - Données : `ss_id`, nom externe, compteurs (édités, développés, hacks), pays, année, site, notes, logos raster et vectoriels, fonds.
-- Jeux et ROM : une plateforme à la fois (`gamesRoms.bat`, identifiant demandé). Empreintes, métadonnées et médias. Aucun fichier ROM / ISO / BIOS.
+- Jeux et ROM : une plateforme à la fois (`gamesRoms.bat`, identifiant demandé). Catalogue complet. Médias : wheel, sstitle, ss, box-2D, video-normalized. Métadonnées : langues, dates, joueurs, note, genre, éditeur, développeur. Aucun fichier ROM / ISO / BIOS.
 
 ## Réseau
 

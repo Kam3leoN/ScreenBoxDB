@@ -76,6 +76,7 @@ const ROMS_FICHE = `
 
 const MEDIAS = `
 <img id="ss-wor" src="image.php?gameid=69972&media=ss&region=wor">
+<img id="sstitle-wor" src="image.php?gameid=69972&media=sstitle&region=wor">
 <img id="wheel-us" src="image.php?gameid=69972&media=wheel&region=us">
 <img id="box-2D-fr" src="image.php?gameid=69972&media=box-2D&region=fr">
 <img id="steamgrid-" src="image.php?gameid=69972&media=steamgrid&region=">
@@ -111,6 +112,27 @@ describe('catalogue jeux', () => {
       type: 'rom',
     });
     expect(romAcceptable(roms[0]!)).toBe(true);
+    expect(romAcceptable({ ...roms[0]!, crc: null, md5: null, sha1: null })).toBe(true);
+  });
+
+  it('lit aussi les ROM hors-jeu de la liste', () => {
+    const html = LISTE_ROMS + `
+<tr class="csstabletrnotgame">
+<td class="csstabletd" nowrap>
+<a href="rominfos.php?romid=763309"><b><font class="csstablefontbig">098 Cricket.gb</font></b></a><br>
+</td>
+</tr></table>
+#NONGAME
+</td>
+<td class="csstabletd" nowrap align="right"><font class="csssize">32</font><font class="csssizeunit">&nbsp;Ko</font></td>
+<td class="csstabletd" nowrap align="center">
+<img loading="lazy" src="images/true.png" TITLE="11111111" width="16" height="16"><br>
+</td>
+<td class="csstabletd" align="center"><img loading="lazy" src="images/romstype/rom.png" TITLE="rom" width="64" height="64"></td>
+</tr>
+`;
+    const roms = lireListeRoms(html);
+    expect(roms.map((r) => r.nom)).toEqual(['001 Super Mario Land.gb', '098 Cricket.gb']);
   });
 
   it('distingue l’empreinte d’un fichier à nu et celle d’un zip', () => {
@@ -134,19 +156,20 @@ describe('catalogue jeux', () => {
       annee: 1998,
     });
     expect(f!.textes.fr).toMatch(/Bourg Palette/);
-    expect(f!.sorties.some((s) => s.region === 'us' && s.annee === 1998)).toBe(true);
+    expect(f!.sorties.some((s) => s.region === 'us' && s.annee === 1998 && s.date === '28/09/1998')).toBe(true);
+    expect(f!.sorties.some((s) => s.region === 'eu' && s.date === '08/10/1999')).toBe(true);
   });
 
   it('ne retient que les médias connus, avec région', () => {
     const m = lireMediasJeu(MEDIAS);
     expect(m).toEqual(expect.arrayContaining([
       { type: 'ss', region: 'wor' },
+      { type: 'sstitle', region: 'wor' },
       { type: 'wheel', region: 'us' },
       { type: 'box-2D', region: 'fr' },
       { type: 'video-normalized', region: 'wor' },
-      { type: 'manuel', region: 'wor' },
     ]));
-    expect(m.some((x) => x.type === 'steamgrid')).toBe(false);
+    expect(m.some((x) => x.type === 'steamgrid' || x.type === 'manuel' || x.type === 'fanart')).toBe(false);
   });
 
   it('construit des adresses de médias sur la source configurée', () => {

@@ -1029,8 +1029,8 @@ export function creerApp(d: Dependances) {
     throw inconnu('Adresse inconnue.');
   }
 
-  const LISTE = `select j.id, j.systeme_id as systeme, s.nom as systeme_nom, j.titre, j.region, j.annee, j.genre, j.developpeur,
-      j.note, j.maj, (select count(*) from medias m join objets o using (sha1) where m.jeu_id = j.id and o.pret)::int as medias,
+  const LISTE = `select j.id, j.systeme_id as systeme, s.nom as systeme_nom, j.titre, j.region, j.annee, j.genre, j.joueurs,
+      j.developpeur, j.editeur, j.note, j.maj, (select count(*) from medias m join objets o using (sha1) where m.jeu_id = j.id and o.pret)::int as medias,
       (select m.id from medias m join objets o using (sha1) where m.jeu_id = j.id and o.pret and m.type in ('box-2D', 'box-3D')
         order by m.type, m.id limit 1) as boite
       from jeux j join systemes s on s.id = j.systeme_id`;

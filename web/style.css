@@ -270,7 +270,7 @@ k3-list-item.choisi { --k3-list-item-container-color: var(--k3-sys-color-seconda
 .cadre img { inline-size: 100%; block-size: 100%; object-fit: contain; }
 .depot { display: grid; gap: var(--k3-sys-spacing-space150); padding-block-start: var(--k3-sys-spacing-space100); }
 .ligne-rom, .ligne-sortie { display: grid; gap: var(--k3-sys-spacing-space100) var(--k3-sys-spacing-space150); align-items: center; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-.ligne-sortie { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 5.5rem auto; }
+.ligne-sortie { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 7.5rem auto; }
 .barre-sauver {
   position: sticky; inset-block-end: var(--k3-sys-spacing-space200); z-index: 3; grid-column: 1 / -1;
   display: flex; align-items: center; gap: var(--k3-sys-spacing-space100);
