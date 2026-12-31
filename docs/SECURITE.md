@@ -33,6 +33,13 @@ Objectif : aucune faille. Toute entrée est non fiable.
 - HTML parsé en texte : on n’évalue rien.
 - Logos : PNG / JPEG / WebP / GIF seulement, taille bornée, SHA-1 recalculé. SVG refusé.
 
+## Scrape des jeux et ROM
+
+- Script local (`npm run jeux-roms`, `gamesRoms.bat`), pas la fonction Vercel. Une plateforme à la fois.
+- Hôtes de la source configurée seulement. Rythme borné, reprise, arrêt sur 403.
+- Empreintes CRC / MD5 / SHA-1, métadonnées et médias. Aucun fichier ROM, ISO ou BIOS n’est téléchargé ni stocké.
+- Médias de jeu : types magiques, taille bornée, SHA-1 recalculé. SVG refusé.
+
 ## Scrape des genres
 
 - Script local (`npm run genres`), pas la fonction Vercel. Aucun identifiant : les médias de genre sont des fichiers publics.

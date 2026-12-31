@@ -10,7 +10,7 @@ description: Enrich ScreenBox DB company records from allowed HTML pages. Use wh
 - Catalogue `compagnies` : toutes les fiches (`companies.php`, pagination `alpha` / `numpage`).
 - Rôles déjà présents (`fabricants`, `developpeurs`, `editeurs`) : les relier au catalogue.
 - Données : `ss_id`, nom externe, compteurs (édités, développés, hacks), pays, année, site, notes, logos raster et vectoriels, fonds.
-- Les systèmes, jeux et ROM affichés restent ceux de ScreenBox DB. Pas d’import du catalogue mondial des ROM.
+- Jeux et ROM : une plateforme à la fois (`gamesRoms.bat`, identifiant demandé). Empreintes, métadonnées et médias. Aucun fichier ROM / ISO / BIOS.
 
 ## Réseau
 
@@ -40,6 +40,8 @@ npm run societes -- --logos-catalogue
 npm run compagnies
 npm run compagnies -- --prudent
 compagnies.bat
+npm run jeux-roms -- --plateforme 9
+gamesRoms.bat
 ```
 
 Ne pas lancer contre la production sans accord humain.

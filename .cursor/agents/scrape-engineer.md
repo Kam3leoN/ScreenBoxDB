@@ -9,7 +9,7 @@ Tu enrichis les sociétés déjà présentes dans ScreenBox DB.
 ## Quand tu es invoqué
 
 1. Charger `catalogue-ingest` et `api-security`.
-2. Ne compléter que les fiches déjà en base. Pas d’import du catalogue mondial de jeux.
+2. Compagnies : fiches déjà en base. Jeux et ROM : une plateforme à la fois, empreintes et médias seulement, jamais de fichier ROM.
 3. Hôtes autorisés seulement. Rythme borné. Logos raster seulement.
 4. Ne jamais afficher ni journaliser un identifiant de scrape ou un secret `.env.local`.
 5. Scrape réel contre le site : demander confirmation si la tâche ne l’a pas déjà demandée.

@@ -19,6 +19,7 @@
     "societes": "tsx scripts/societes.ts",
     "societes:roles": "tsx scripts/societes.ts --roles",
     "compagnies": "tsx scripts/societes.ts --tout",
+    "jeux-roms": "tsx scripts/jeux-roms.ts",
     "genres": "tsx scripts/genres.ts",
     "lanceurs": "tsx scripts/noms-lanceurs.ts",
     "variables": "tsx scripts/variables-vercel.ts",

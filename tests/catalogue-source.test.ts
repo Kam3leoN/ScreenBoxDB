@@ -109,6 +109,7 @@ describe('lecture du catalogue des compagnies', () => {
       origine: 'https://www.catalogue.test',
       medias: 'https://catalogue.test/medias/groups',
       mediasCompagnies: 'https://catalogue.test/medias/company',
+      mediasJeux: 'https://catalogue.test/medias',
     });
     expect([...SOURCE.hotes].sort()).toEqual(['api.catalogue.test', 'catalogue.test', 'www.catalogue.test']);
     expect(() => creerSource(undefined)).toThrow(/SOURCE_CATALOGUE/);

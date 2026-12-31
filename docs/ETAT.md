@@ -19,6 +19,7 @@ Mis à jour au fil des tâches. Ne pas inventer une mesure.
 - Genres : renseigner `SOURCE_CATALOGUE` dans `.env.local` avant un nouvel import de médias.
 
 - Catalogue des compagnies : `compagnies.bat` à la racine de ScreenBoxDB (`npm run compagnies -- --prudent`) : liste, fiches (pays, année, site, notes) et tous les médias. Reprise `.scrape-compagnies.json`. Scrape `--tout` lancé le 30/12/2026 (migration 010 déjà appliquée).
+- Jeux et ROM d’une plateforme : `gamesRoms.bat` demande l’identifiant du système (ex. 9), puis `npm run jeux-roms -- --plateforme <id>`. Empreintes, métadonnées et médias seulement. Reprise `.scrape-jeux-<id>.json`. Pas encore lancé.
 - Logos du catalogue entier : inclus dans `--tout` ; sinon `npm run societes -- --logos-catalogue`.
 - Jeux en production : le catalogue se remplit quand ScreenBox valide des fiches. Les listes développeurs / éditeurs restent vides tant qu’aucun jeu n’est validé.
 

@@ -12,6 +12,8 @@ export interface Source {
   medias: string;
   /** Fichiers des compagnies. */
   mediasCompagnies: string;
+  /** Fichiers des jeux (dossier système / jeu). */
+  mediasJeux: string;
   /** Seuls hôtes joignables, redirections comprises. */
   hotes: ReadonlySet<string>;
 }
@@ -25,6 +27,7 @@ export function creerSource(adresse: string | undefined): Source {
     origine: u.origin,
     medias: `https://${nu}/medias/groups`,
     mediasCompagnies: `https://${nu}/medias/company`,
+    mediasJeux: `https://${nu}/medias`,
     hotes: new Set([u.hostname, nu, `www.${nu}`, `api.${nu}`]),
   };
 }
@@ -129,8 +132,8 @@ export function lireCatalogueCompagnies(html: string): CompagnieCatalogue[] {
   });
 }
 
-/** Dernier numéro de page (0 = une seule page) pour companies.php ou romsinfos.php. */
-export function lireDernierePage(html: string, page: 'companies' | 'romsinfos' | 'systemesinfos'): number {
+/** Dernier numéro de page (0 = une seule page) pour companies.php, romsinfos.php, gamesinfos.php ou systemesinfos.php. */
+export function lireDernierePage(html: string, page: 'companies' | 'romsinfos' | 'gamesinfos' | 'systemesinfos'): number {
   const re = new RegExp(`${page}\\.php\\?(?:[^"'\\s]*&)?numpage=(\\d+)`, 'g');
   let max = 0;
   for (const m of html.matchAll(re)) max = Math.max(max, Number(m[1]));
