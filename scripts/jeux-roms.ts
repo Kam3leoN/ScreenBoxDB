@@ -18,6 +18,7 @@ import {
 import { classerRom } from '../serveur/dumps.js';
 import { FORMATS, reconnaitre, TYPES } from '../serveur/modeles.js';
 import { env } from './env.js';
+import { sauteListe, type RepriseJeuxRoms } from './jeux-roms-reprise.js';
 import { ecrireProgression, finProgression, tailleLisible } from './progression.js';
 
 const arg = (nom: string) => {
@@ -47,12 +48,7 @@ function progression(fait: number, total: number, debut: number, extra: string, 
 type SuiviMedia = { fait: number; total: number; debut: number; prefixe: string };
 let suiviMedia: SuiviMedia | null = null;
 
-type Reprise = {
-  etape: 'roms' | 'jeux' | 'fiches' | 'reste' | 'fin';
-  alpha?: string;
-  page?: number;
-  jeu?: number;
-};
+type Reprise = RepriseJeuxRoms;
 function lireReprise(): Reprise | null {
   if (!existsSync(ETAT)) return null;
   try {
@@ -383,7 +379,7 @@ async function pagesListe(
 ): Promise<{ saute: boolean }> {
   const etape = reste ? 'reste' : kind === 'roms' ? 'roms' : 'jeux';
   const nomPhase = reste ? 'reste' : kind;
-  let skip = saute;
+  let skip = saute && sauteListe(reprise, etape);
   const debut = Date.now();
   let pagesFaites = 0;
   let pagesTotal = 0;
@@ -463,13 +459,13 @@ try {
   } else {
     if (!reprise || reprise.etape === 'roms') {
       console.log('Listes ROM…');
-      await pagesListe('roms', reprise?.etape === 'roms' ? reprise : null, reprise?.etape === 'roms');
+      await pagesListe('roms', reprise?.etape === 'roms' ? reprise : null, sauteListe(reprise, 'roms'));
       ecrireReprise({ etape: 'jeux' });
     }
     if (!reprise || reprise.etape === 'roms' || reprise.etape === 'jeux') {
       const deja = lireReprise();
       console.log('Listes jeux…');
-      await pagesListe('jeux', deja?.etape === 'jeux' ? deja : null, deja?.etape === 'jeux');
+      await pagesListe('jeux', deja?.etape === 'jeux' ? deja : null, sauteListe(deja, 'jeux'));
       ecrireReprise({ etape: 'fiches' });
     } else if (reprise.etape === 'fiches' || reprise.etape === 'reste') {
       const deja = lireReprise();
@@ -545,7 +541,7 @@ try {
     const repriseReste = lireReprise();
     ecrireReprise(repriseReste?.etape === 'reste' ? repriseReste : { etape: 'reste' });
     console.log('Rattachement des ROM encore absentes…');
-    await pagesListe('roms', repriseReste?.etape === 'reste' ? repriseReste : null, repriseReste?.etape === 'reste', true);
+    await pagesListe('roms', repriseReste?.etape === 'reste' ? repriseReste : null, sauteListe(repriseReste, 'reste'), true);
     ecrireReprise({ etape: 'fin' });
     bilan.jeux = jeuxVus.size;
     const [compte] = await bd.q(

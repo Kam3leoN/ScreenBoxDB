@@ -31,4 +31,7 @@ echo Medias : wheel, titre d'ecran, capture, boitier avant, video.
 echo Metadonnees : toutes les langues, toutes les dates, joueurs, note, genre, editeur, developpeur.
 echo --locaux : seulement les jeux deja en base. --sans-medias : metadonnees seulement.
 call npm run jeux-roms -- --plateforme %PLATEFORME% %2 %3 %4
-exit /b %ERRORLEVEL%
+set "CODE=%ERRORLEVEL%"
+echo.
+pause
+exit /b %CODE%
