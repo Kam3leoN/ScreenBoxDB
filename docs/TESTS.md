@@ -13,7 +13,7 @@ npm run build
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | Vitest : `tests/**/*.test.ts` (lecture, admin, sociétés, parseur HTML, jeux / ROM, garde, genres, migrations retouchées, neutralité du dépôt) |
+| `npm test` | Vitest : `tests/**/*.test.ts` (lecture, admin, sociétés, parseur HTML, jeux / ROM, progression console, garde, genres, migrations retouchées, neutralité du dépôt) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run demo` | Administration locale, jeux inventés, port 5291 |
 | `npm run essai` | Essai en ligne avec un jeu inventé, puis nettoyage — humain |

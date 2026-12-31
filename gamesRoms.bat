@@ -25,6 +25,7 @@ if errorlevel 1 (
 
 echo Import du catalogue complet de la plateforme %PLATEFORME% : tous les jeux et toutes les ROM.
 echo Relancer reprend ou le precedent passage s'est arrete.
+echo La progression s'affiche pendant le telechargement (compteur, %, reste estime).
 echo Rythme ~0,4 s. Ajoutez --prudent si le catalogue refuse (403).
 echo Medias : wheel, titre d'ecran, capture, boitier avant, video.
 echo Metadonnees : toutes les langues, toutes les dates, joueurs, note, genre, editeur, developpeur.

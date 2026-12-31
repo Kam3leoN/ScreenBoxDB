@@ -18,6 +18,7 @@ import {
 import { classerRom } from '../serveur/dumps.js';
 import { FORMATS, reconnaitre, TYPES } from '../serveur/modeles.js';
 import { env } from './env.js';
+import { ecrireProgression, finProgression, tailleLisible } from './progression.js';
 
 const arg = (nom: string) => {
   const i = process.argv.indexOf(nom);
@@ -39,24 +40,12 @@ const ETAT = new URL(`../.scrape-jeux-${PLATEFORME}.json`, import.meta.url);
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const ENTETES = { 'User-Agent': UA_CATALOGUE, Accept: '*/*', Referer: `${source.origine}/` };
 
-function duree(ms: number) {
-  if (!Number.isFinite(ms) || ms < 0) return '…';
-  const s = Math.round(ms / 1000);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h) return `${h} h ${String(m).padStart(2, '0')} min`;
-  if (m) return `${m} min ${String(s % 60).padStart(2, '0')} s`;
-  return `${s} s`;
+function progression(fait: number, total: number, debut: number, extra: string, figer = false) {
+  ecrireProgression(fait, total, debut, extra, figer);
 }
 
-function progression(fait: number, total: number, debut: number, extra: string) {
-  const pct = total ? ((100 * fait) / total).toFixed(1) : '0.0';
-  const elapsed = Date.now() - debut;
-  const reste = fait > 0 ? (elapsed / fait) * (total - fait) : 0;
-  const ligne = `[${String(fait).padStart(String(total).length)}/${total}  ${pct.padStart(5)} %]  ${extra}  · ${duree(elapsed)} · reste ~${duree(reste)}`;
-  process.stdout.write(`\r${ligne.slice(0, 118).padEnd(118)}`);
-  if (fait === 1 || fait === total || fait % 10 === 0) process.stdout.write('\n');
-}
+type SuiviMedia = { fait: number; total: number; debut: number; prefixe: string };
+let suiviMedia: SuiviMedia | null = null;
 
 type Reprise = {
   etape: 'roms' | 'jeux' | 'fiches' | 'reste' | 'fin';
@@ -158,7 +147,18 @@ async function poserMedia(jeu: number, plateforme: number, ficheId: number, medi
   if (!FORCER && (await mediaPresent(jeu, media.type, media.region))) return false;
   const spec = TYPES[media.type];
   if (!spec) return false;
-  for (const url of urlsMediaJeu(source, plateforme, ficheId, media)) {
+  const urls = urlsMediaJeu(source, plateforme, ficheId, media);
+  let essai = 0;
+  for (const url of urls) {
+    essai++;
+    if (suiviMedia) {
+      progression(
+        suiviMedia.fait,
+        suiviMedia.total,
+        suiviMedia.debut,
+        `${suiviMedia.prefixe} ${media.type} ${media.region}  essai ${essai}/${urls.length}`,
+      );
+    }
     const r = await prendre(url);
     if (r.status === 403) throw new Error('Le catalogue distant a refusé l’accès (403). Arrêt pour ne pas aggraver.');
     if (!r.ok || /text\/html/i.test(r.headers.get('content-type') ?? '')) continue;
@@ -166,6 +166,14 @@ async function poserMedia(jeu: number, plateforme: number, ficheId: number, medi
     if (!buf.length || buf.length > spec.max) continue;
     const format = reconnaitre(buf);
     if (!format || !spec.formats.includes(format)) continue;
+    if (suiviMedia) {
+      progression(
+        suiviMedia.fait,
+        suiviMedia.total,
+        suiviMedia.debut,
+        `${suiviMedia.prefixe} ${media.type} ${media.region}  ${tailleLisible(buf.length)}`,
+      );
+    }
     await ranger(jeu, media.type, media.region, buf, format);
     return true;
   }
@@ -336,6 +344,37 @@ async function appliquerFiche(systeme: string, jeu: number | null, fiche: FicheJ
   return { jeu, nRoms };
 }
 
+async function traiterPageListe(kind: 'jeux' | 'roms', page: string, reste: boolean) {
+  let n = 0;
+  if (kind === 'roms') {
+    for (const rom of lireListeRoms(page).filter(romAcceptable)) {
+      n++;
+      const [local] = await bd.q(
+        `select id, jeu_id from roms where systeme_id = $1 and (
+           nom_norm = lower($2)
+           or ($3::text is not null and sha1 = $3)
+           or ($4::text is not null and md5 = $4)
+           or ($5::text is not null and crc = $5 and (taille is null or taille = $6))
+         ) limit 1`,
+        [systemeId, rom.nom, rom.sha1, rom.md5, rom.crc, rom.taille],
+      );
+      if (local) await fusionnerRom(systemeId, local.jeu_id as number, rom);
+      else {
+        const jeu = (rom.jeu ? await trouverJeu(systemeId, [rom], rom.jeu) : null)
+          ?? await trouverJeu(systemeId, [rom], rom.nom.replace(/\.[^.]+$/, ''));
+        if (jeu) await fusionnerRom(systemeId, jeu, rom);
+        else if (reste && !LOCAUX) await fusionnerRom(systemeId, await creerJeuRom(systemeId, rom), rom);
+      }
+    }
+  } else {
+    for (const j of lireListeJeux(page)) {
+      jeuxVus.set(j.id, j.nom);
+      n++;
+    }
+  }
+  return n;
+}
+
 async function pagesListe(
   kind: 'jeux' | 'roms',
   reprise: Reprise | null,
@@ -343,48 +382,64 @@ async function pagesListe(
   reste = false,
 ): Promise<{ saute: boolean }> {
   const etape = reste ? 'reste' : kind === 'roms' ? 'roms' : 'jeux';
+  const nomPhase = reste ? 'reste' : kind;
   let skip = saute;
+  const debut = Date.now();
+  let pagesFaites = 0;
+  let pagesTotal = 0;
+  let vues = 0;
   for (const alpha of ALPHAS_JEUX) {
     if (skip && reprise && alpha !== reprise.alpha) continue;
+    progression(pagesFaites, Math.max(pagesTotal, 1), debut, `${nomPhase} alpha ${alpha}  (téléchargement page 1)`, true);
     await pause(attente);
     const url0 = kind === 'roms' ? urlListeRoms(source, PLATEFORME, alpha, 0) : urlListeJeux(source, PLATEFORME, alpha, 0);
     const premiere = await html(url0);
     const derniere = lireDernierePage(premiere, kind === 'roms' ? 'romsinfos' : 'gamesinfos');
-    const pages: { n: number; html: string }[] = [{ n: 0, html: premiere }];
-    for (let n = 1; n <= derniere; n++) {
-      await pause(attente);
-      const url = kind === 'roms' ? urlListeRoms(source, PLATEFORME, alpha, n) : urlListeJeux(source, PLATEFORME, alpha, n);
-      pages.push({ n, html: await html(url) });
-    }
-    for (const { n, html: page } of pages) {
-      if (skip && reprise && alpha === reprise.alpha && n <= (reprise.page ?? -1)) continue;
-      skip = false;
-      if (kind === 'roms') {
-        for (const rom of lireListeRoms(page).filter(romAcceptable)) {
-          const [local] = await bd.q(
-            `select id, jeu_id from roms where systeme_id = $1 and (
-               nom_norm = lower($2)
-               or ($3::text is not null and sha1 = $3)
-               or ($4::text is not null and md5 = $4)
-               or ($5::text is not null and crc = $5 and (taille is null or taille = $6))
-             ) limit 1`,
-            [systemeId, rom.nom, rom.sha1, rom.md5, rom.crc, rom.taille],
-          );
-          if (local) await fusionnerRom(systemeId, local.jeu_id as number, rom);
-          else {
-            const jeu = (rom.jeu ? await trouverJeu(systemeId, [rom], rom.jeu) : null)
-              ?? await trouverJeu(systemeId, [rom], rom.nom.replace(/\.[^.]+$/, ''));
-            if (jeu) await fusionnerRom(systemeId, jeu, rom);
-            else if (reste && !LOCAUX) await fusionnerRom(systemeId, await creerJeuRom(systemeId, rom), rom);
-          }
-        }
-      } else {
-        for (const j of lireListeJeux(page)) jeuxVus.set(j.id, j.nom);
+    const pagesAlpha = derniere + 1;
+    pagesTotal += pagesAlpha;
+    for (let n = 0; n <= derniere; n++) {
+      if (skip && reprise && alpha === reprise.alpha && n <= (reprise.page ?? -1)) {
+        pagesFaites++;
+        continue;
       }
+      skip = false;
+      let page = premiere;
+      if (n > 0) {
+        progression(
+          pagesFaites + 1,
+          pagesTotal,
+          debut,
+          `${nomPhase} alpha ${alpha}  page ${n + 1}/${pagesAlpha}  (téléchargement)`,
+          true,
+        );
+        await pause(attente);
+        const url = kind === 'roms' ? urlListeRoms(source, PLATEFORME, alpha, n) : urlListeJeux(source, PLATEFORME, alpha, n);
+        page = await html(url);
+      } else {
+        progression(
+          pagesFaites + 1,
+          pagesTotal,
+          debut,
+          `${nomPhase} alpha ${alpha}  page 1/${pagesAlpha}  (téléchargement)`,
+          true,
+        );
+      }
+      pagesFaites++;
+      const nPage = await traiterPageListe(kind, page, reste);
+      vues += nPage;
+      const unite = kind === 'roms' ? 'ROM' : 'jeux';
+      progression(
+        pagesFaites,
+        pagesTotal,
+        debut,
+        `${nomPhase} alpha ${alpha}  page ${n + 1}/${pagesAlpha}  · ${nPage} ${unite} · ${vues} vues`,
+        true,
+      );
       ecrireReprise({ etape, alpha, page: n });
     }
-    console.log(`${kind} alpha ${alpha} : ${pages.length} page(s)`);
   }
+  finProgression();
+  console.log(`${nomPhase} : ${pagesFaites} page(s), ${vues} ${kind === 'roms' ? 'ROM' : 'jeux'}.`);
   return { saute: skip };
 }
 
@@ -407,15 +462,18 @@ try {
     console.log('Cette plateforme est déjà terminée. Relancer avec --forcer pour tout reprendre.');
   } else {
     if (!reprise || reprise.etape === 'roms') {
+      console.log('Listes ROM…');
       await pagesListe('roms', reprise?.etape === 'roms' ? reprise : null, reprise?.etape === 'roms');
       ecrireReprise({ etape: 'jeux' });
     }
     if (!reprise || reprise.etape === 'roms' || reprise.etape === 'jeux') {
       const deja = lireReprise();
+      console.log('Listes jeux…');
       await pagesListe('jeux', deja?.etape === 'jeux' ? deja : null, deja?.etape === 'jeux');
       ecrireReprise({ etape: 'fiches' });
     } else if (reprise.etape === 'fiches' || reprise.etape === 'reste') {
       const deja = lireReprise();
+      console.log('Listes jeux…');
       await pagesListe('jeux', null, false);
       if (deja) ecrireReprise(deja);
     }
@@ -424,7 +482,7 @@ try {
     const sauteFiches = lireReprise()?.etape === 'reste';
     const apres = lireReprise()?.etape === 'fiches' ? (lireReprise()?.jeu ?? 0) : 0;
     const aFaire = sauteFiches ? [] : liste.filter(([id]) => id > apres);
-    console.log(`fiches : ${aFaire.length} jeux à parcourir${apres ? ` (après ${apres})` : ''} · ${attente} ms.`);
+    console.log(`Fiches : ${aFaire.length} jeux à parcourir${apres ? ` (après ${apres})` : ''} · ${attente} ms.`);
     const debut = Date.now();
     let vus = 0;
     for (const [id, nomListe] of aFaire) {
@@ -435,15 +493,17 @@ try {
         const fiche = lireFicheJeu(await html(urlFicheJeu(source, PLATEFORME, id)), id);
         if (!fiche) {
           bilan.erreurs++;
-          process.stdout.write('\n');
+          finProgression();
           console.error(`fiche ${id} ${nomListe} : page illisible`);
           ecrireReprise({ etape: 'fiches', jeu: id });
           continue;
         }
+        progression(vus, aFaire.length, debut, `jeu ${id} ${fiche.titre}  (onglet ROM)`);
         await pause(attente);
         const roms = lireRomsFiche(await html(urlOngletJeu(source, id, 'gameinfosroms'))).filter(romAcceptable);
         let medias: MediaJeu[] = [];
         if (MEDIAS) {
+          progression(vus, aFaire.length, debut, `jeu ${id} ${fiche.titre}  (onglet médias)`);
           await pause(attente);
           medias = lireMediasJeu(await html(urlOngletJeu(source, id, 'gameinfosmedias')));
         }
@@ -462,22 +522,26 @@ try {
           let i = 0;
           for (const media of medias) {
             i++;
-            progression(vus, aFaire.length, debut, `jeu ${id} ${fiche.titre}  média ${i}/${medias.length} ${media.type}`);
+            const prefixe = `jeu ${id} ${fiche.titre}  média ${i}/${medias.length}`;
+            suiviMedia = { fait: vus, total: aFaire.length, debut, prefixe };
+            progression(vus, aFaire.length, debut, `${prefixe} ${media.type} ${media.region}`);
             await pause(attente);
             if (await poserMedia(pose.jeu, PLATEFORME, id, media)) bilan.medias++;
+            suiviMedia = null;
           }
         }
         ecrireReprise({ etape: 'fiches', jeu: id });
         progression(vus, aFaire.length, debut, `jeu ${id} ${fiche.titre}  · ${bilan.medias} médias · ${bilan.erreurs} err.`);
       } catch (e) {
+        suiviMedia = null;
         if (/403|Hôte refusé|Redirection/.test((e as Error).message)) throw e;
         bilan.erreurs++;
-        process.stdout.write('\n');
+        finProgression();
         console.error(`fiche ${id} ${nomListe} : ${(e as Error).message}`);
         ecrireReprise({ etape: 'fiches', jeu: id });
       }
     }
-    process.stdout.write('\n');
+    finProgression();
     const repriseReste = lireReprise();
     ecrireReprise(repriseReste?.etape === 'reste' ? repriseReste : { etape: 'reste' });
     console.log('Rattachement des ROM encore absentes…');
