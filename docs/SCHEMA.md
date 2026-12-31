@@ -50,6 +50,6 @@ Les tables de rôles (`fabricants`, `developpeurs`, `editeurs`) et le catalogue 
 
 Un objet sans média de jeu, de société, de système, de genre ni avatar de membre passe en corbeille (`orphelin`). Purge après 30 jours, ou tout de suite si l’admin vide la corbeille.
 
-Migrations `001` à `010` appliquées en production (voir `ETAT.md`). `011_sorties_date.sql` attend un accord humain avant `npm run migrer`.
+Migrations `001` à `011` appliquées en production (voir `ETAT.md`).
 
 `003`, `004` et `008` n’ont changé que dans leurs commentaires depuis leur application : `npm run migrer` reconnaît leur ancienne empreinte, vérifie que leur SQL est identique et enregistre la nouvelle (`scripts/migrations-retouchees.ts`). Toute autre retouche reste refusée.
